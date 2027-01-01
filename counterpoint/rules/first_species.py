@@ -20,6 +20,8 @@ class Pair:
     held: tuple[bool, ...] = ()
     # (eighth of the measure, length in eighths) of each counterpoint note.
     rhythm: tuple[tuple[int, int], ...] = ()
+    # Where the counterpoint clashes, when more than these two voices decide it.
+    clashes: tuple[bool, ...] = ()
 
 
 def vertical(pair: Pair) -> list:

@@ -11,6 +11,7 @@ from counterpoint.model import Exercise, Mode, Note, Voice
 from counterpoint.pitch import Pitch
 from counterpoint.preferences import score
 from counterpoint.rules.first_species import dissonance
+from counterpoint.rules.held_trio import resolution_taken
 from counterpoint.rules.three_voices import upper_clash
 from counterpoint.search import Problem, solve
 from counterpoint.validate import style_faults, validate
@@ -76,7 +77,7 @@ def _measure(motion: Motion, i: int) -> int:
     return (i + skipped) // PER_MEASURE[motion.species]
 
 
-def _letters(mode: Mode, left: int) -> tuple[str | None, ...]:
+def letters_for(mode: Mode, left: int) -> tuple[str | None, ...]:
     """The letters that may be sharpened with this many measures to go."""
     if left == 0:
         return (mode.raised_third,)
@@ -104,7 +105,7 @@ def _domain(motion: Motion, i: int) -> tuple[Pitch, ...]:
     steps = [p.step for p in motion.frame.voices[motion.mover].pitches]
     options = naturals(min(steps) - REACH, max(steps) + REACH, motion.frame.mode)
     left = motion.measures - 1 - _measure(motion, i)
-    letters = _letters(motion.frame.mode, left)
+    letters = letters_for(motion.frame.mode, left)
     options += tuple(Pitch(p.step, 1) for p in options if p.letter in letters)
     return tuple(p for p in options if _usable(motion, i, p))
 
@@ -115,21 +116,6 @@ def _chord(motion: Motion, pitch: Pitch) -> tuple[Pitch, ...]:
     return tuple(
         pitch if j == motion.mover else voice.pitches[m]
         for j, voice in enumerate(motion.frame.voices)
-    )
-
-
-def resolution_taken(chord: tuple[Pitch, ...], mover: int) -> bool:
-    """Whether another voice already has the note a suspension resolves to.
-
-    The lowest voice an octave or more below is allowed, as in a 9-8.
-    """
-    goal = chord[mover]
-    lowest = min(chord, key=lambda p: p.midi)
-    return any(
-        (other.letter, other.alter) == (goal.letter, goal.alter)
-        and not (other == lowest and goal.step - other.step >= 7)
-        for j, other in enumerate(chord)
-        if j != mover
     )
 
 

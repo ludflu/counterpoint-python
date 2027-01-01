@@ -201,7 +201,7 @@ def _tied_pitches(line: Line, ties: Ties) -> list[Pitch]:
     return out
 
 
-def _suspended(line: Line, ties: Ties) -> Voice:
+def suspended(line: Line, ties: Ties) -> Voice:
     """The fourth species voice for the chosen pitches."""
     half = Fraction(1, 2)
     pitches = _tied_pitches(line, ties)
@@ -217,7 +217,7 @@ def _tied_allowed(cantus: Voice, request: Request, ties: Ties):
 
     def judge(line: Line, partial: bool) -> bool:
         """Judge an opening or a finished line."""
-        made = assemble(cantus, _suspended(line, ties), request)
+        made = assemble(cantus, suspended(line, ties), request)
         return allowed(made, partial, excused)
 
     return judge
@@ -240,7 +240,7 @@ def _tied_solutions(
     problem, found = _tied_problem(cantus, request, ties), []
     for tried in range(attempts):
         if line := solve(problem, rng):
-            found.append(assemble(cantus, _suspended(line, ties), request))
+            found.append(assemble(cantus, suspended(line, ties), request))
         if len(found) == CANDIDATES or (tried == GIVE_UP and not found):
             break
     return found

@@ -1,6 +1,6 @@
 # Rules
 
-**Status: first and second species approved and built. Third species approved and built. Fourth species (two voices) approved and built. Fifth species (two voices) approved and built. Three voices in first species approved and built; second and third approved and built. P8 is still unreviewed.**
+**Status: first and second species approved and built. Third species approved and built. Fourth species (two voices) approved and built. Fifth species (two voices) approved and built. Three voices in fourth and fifth species approved and built. Three voices in first species approved and built; second and third approved and built. P8 is still unreviewed.**
 
 Source column:
 
@@ -267,6 +267,42 @@ things three-voice first species already avoids.
 Left out: two voices moving at once in different species (one example, Fig. 134),
 and neighbour tones.
 
+## Three voices, fourth and fifth species
+
+One voice is in fourth species or florid, against the cantus firmus and one other
+voice in whole notes. Any of the three may be lowest. The Fux columns count his 9
+fourth species and 6 florid solutions of this kind, measured before these rules were
+written.
+
+The three-voice first species rules (V1 to V9) carry over, changed as follows.
+
+| ID | Rule | Scope | Source | Fourth | Florid |
+|----|------|-------|--------|--------|--------|
+| X1 | The moving voice keeps its two-voice rhythm (F1, or L1 to L3). | line | Fux | 7 of 9 | 4 of 6 |
+| X2 | V1 and V2 apply on every first beat, except to a suspension. | sonority | Fux | all 48 others | all 41 others |
+| X3 | A suspension is a held note that breaks V1 or V2. It resolves as in F3 or L5, to a chord that satisfies both. | sonority | Fux | 40 of 40 step down | 16 of 16 |
+| X4 | Fourth species: upbeats satisfy V1 and V2. | sonority | Fux | 3 exceptions | |
+| X5 | Florid: a dissonance off the first beat follows L6, L7 or L8, and the two upper voices may clash only in the same ways. | sonority | Fux | | all but 1 |
+| X6 | V3 and V4 apply between consecutive notes. | pair | Fux | never broken | never broken |
+| X7 | A unison may not be struck on an inner first beat. A held one is allowed. | pair | Fux | held once | held once |
+| X8 | F8 or L11 on repeated notes, and a range of up to a 12th. | line | Fux | never repeats | repeats once |
+| X9 | V9: one voice's last two notes make the two-voice cadence with the cantus firmus. | pair | Fux | 9 of 9 | 6 of 6 |
+
+| ID | Preference | Fux |
+|----|------------|-----|
+| Q4 | Avoid parallel 5ths or octaves from one first beat to the next. | 8 in fourth |
+| Q5 | The next-to-last measure has a suspension. | 13 of 15 |
+| Q6 | No suspension onto a note another voice already has (the lowest voice an octave or more below excepted). | once |
+
+The generator always writes Q5 where the other voices allow, never breaks Q6, and
+otherwise avoids what three-voice first species avoids. In fourth species it
+breaks a tie only when it must.
+
+Figs. 144 and 151 are not among the tests: they rest in ways the text format
+cannot write.
+
+Left out: dotted notes, and two voices moving at once.
+
 ## Recorded exceptions
 
 | Figure | Rule | What Fux does |
@@ -281,3 +317,8 @@ and neighbour tones.
 | 128 | M7 | Three voices, one moving: a range of an 11th. |
 | 132 | W3 | Three voices, one moving: a neighbour tone. |
 | 86b | L6 | Florid: a quarter-note neighbour tone. |
+| 141 | X4 | Three voices: a dissonant upbeat in fourth species. |
+| 155 | X5 | Three voices: eighths entered by a leap of a 3rd. |
+| 156 | X3, X5, X8 | Three voices: a repeated quarter and an irregular resolution. |
+| 158 | X1 | Three voices: dotted notes. |
+| 159 | X1 | Three voices: dotted notes. |

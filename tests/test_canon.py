@@ -29,6 +29,15 @@ EXCEPTIONS |= {
 }
 # Florid: a quarter-note neighbour tone.
 EXCEPTIONS |= {"species5_gap_086b_g": {"L6"}}
+# Three voices, fourth and fifth species: a dissonant upbeat, eighths entered by a
+# leap, three faults in one, and dotted notes.
+EXCEPTIONS |= {
+    "species4_gap_141_d": {"X4"},
+    "species5_gap_155_d": {"X5"},
+    "species5_gap_156_d": {"X3", "X5", "X8"},
+    "species5_gap_158_e": {"X1"},
+    "species5_gap_159_e": {"X1"},
+}
 SOLUTIONS = sorted(FUX.glob("species*.txt"))
 
 
@@ -147,6 +156,13 @@ BROKEN = [
     ("L8", "082", 0, {11: "E4", 12: "E4"}),
     ("L10", "082", 0, {0: "F4", 1: "F4"}),
     ("L11", "082", 0, {3: "D4"}),
+    # Three voices, fourth species and florid.
+    ("X3", "143", 1, {2: "F4", 3: "F4"}),
+    ("X4", "143", 1, {2: "E4", 3: "E4"}),
+    ("X8", "143", 1, {2: "C4", 3: "C4"}),
+    ("X2", "154", 0, {5: "D5"}),
+    ("X5", "154", 0, {2: "C4"}),
+    ("X7", "154", 0, {5: "C4"}),
     ("CF2", "005", 1, {0: "E4"}),
     ("CF3", "005", 1, {9: "C4"}),
     ("CF4", "005", 1, {2: "F4"}),
@@ -182,7 +198,7 @@ def test_truncated_cantus_breaks_cf1() -> None:
 
 
 def test_every_rule_has_a_breaking_case() -> None:
-    """No rule goes untested. C1, S1, T1, F1, L1, L3 and CF1 are tested apart."""
+    """No rule goes untested. C1, S1, T1, F1, L1, L3, X1 and CF1 are tested apart."""
     rules = {"M1", "M2", "M3", "M7", "C2", "C3", "C4", "C5", "C6", "C9"}
     rules |= {"CF2", "CF3", "CF4", "CF5", "S3", "S4", "S8", "S9"}
     rules |= {"T3", "T4", "T8", "T9"}
@@ -190,6 +206,7 @@ def test_every_rule_has_a_breaking_case() -> None:
     rules |= {"W2", "W3", "W6", "W7"}
     rules |= {"F2", "F3", "F4", "F7", "F8"}
     rules |= {"L4", "L5", "L6", "L7", "L8", "L10", "L11"}
+    rules |= {"X2", "X3", "X4", "X5", "X7", "X8"}
     assert rules == {rule for rule, *_ in BROKEN}
 
 

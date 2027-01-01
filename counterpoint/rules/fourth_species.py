@@ -16,10 +16,9 @@ from counterpoint.rules.first_species import (
 
 
 def _dissonances(pair: Pair) -> Iterator[int]:
-    """Every position where the two voices clash."""
-    for i, sonority in enumerate(zip(pair.upper, pair.lower)):
-        if dissonance(sonority):
-            yield i
+    """Every position where the counterpoint clashes."""
+    judged = pair.clashes or map(dissonance, zip(pair.upper, pair.lower))
+    return (i for i, clash in enumerate(judged) if clash)
 
 
 def dissonant_upbeat(pair: Pair) -> Iterator[int]:

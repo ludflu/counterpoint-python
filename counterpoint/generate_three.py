@@ -99,7 +99,7 @@ def _distance(before: Chord, after: Chord) -> int:
     return sum(abs(a.step - b.step) for a, b in zip(before, after)) // 2
 
 
-def _problem(setting: Setting) -> Problem:
+def trio_problem(setting: Setting) -> Problem:
     """The search for the two new voices."""
     size = len(setting.cantus.notes)
     return Problem(
@@ -110,9 +110,15 @@ def _problem(setting: Setting) -> Problem:
     )
 
 
+def quick_trio(setting: Setting, rng: Random) -> Exercise | None:
+    """One pair of voices, not compared with others, if the search finds it."""
+    chords = solve(trio_problem(setting), rng, BUDGET)
+    return _assemble(setting, chords) if chords else None
+
+
 def generate_trio(setting: Setting, rng: Random) -> Exercise:
     """The best of several pairs of voices for a cantus firmus."""
-    problem = _problem(setting)
+    problem = trio_problem(setting)
     found = []
     for _ in range(ATTEMPTS):
         if chords := solve(problem, rng, BUDGET):

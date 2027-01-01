@@ -20,7 +20,7 @@ Make sure we can play the music to make sure it sounds correct
 Terms are defined in `GLOSSARY.md`, rules in `RULES.md`, and the reasons for the larger choices in `docs/adr/`.
 
 - A command-line tool over a clean library: generate exercises, check hand-written ones, play them.
-- Two voices, counterpoint above or below the cantus firmus, and three voices with the cantus firmus on top, in the middle or at the bottom, in first species or with one voice in second or third. Fourth and fifth species are for two voices so far. More voices and more mixtures of species must stay addable.
+- Two voices, counterpoint above or below the cantus firmus, and three voices with the cantus firmus on top, in the middle or at the bottom, in first species or with one voice in any other species. More voices and more mixtures of species must stay addable.
 - Church modes. Fux is the rule authority. Rules decide validity; preferences only rank valid results.
 - The five standard species. Fifth (florid) includes Fux's paired eighth notes and decorated suspensions.
 - The cantus firmus can be generated or supplied, and is validated either way.

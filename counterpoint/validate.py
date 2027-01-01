@@ -142,7 +142,7 @@ def _partial_fit(voice: Voice, length: int) -> bool:
 def _rhythm_rule(exercise: Exercise, species: int) -> str:
     """The id of the rhythm rule: C1, S1, T1 or F1, or W1 among three voices."""
     if len(exercise.voices) == 3 and species > 1:
-        return "W1"
+        return "X1" if species > 3 else "W1"
     return {1: "C1", 2: "S1", 3: "T1", 4: "F1"}[species]
 
 
@@ -152,9 +152,9 @@ def _rhythm_faults(exercise: Exercise, index: int) -> Iterator[tuple[str, int]]:
     voice = exercise.voices[index]
     trio = len(exercise.voices) == 3
     if voice.species == 5:
-        yield from (("L1", m) for m in bad_bars(voice, length))
-        yield from (("L3", m) for m in bad_ties(voice, length))
-    elif not _fits(voice, length, voice.species == (2 if trio else 4)):
+        yield from (("X1" if trio else "L1", m) for m in bad_bars(voice, length))
+        yield from (("X1" if trio else "L3", m) for m in bad_ties(voice, length))
+    elif not _fits(voice, length, voice.species in ((2, 4) if trio else (4,))):
         yield _rhythm_rule(exercise, voice.species), 0
 
 

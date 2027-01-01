@@ -11,6 +11,7 @@ from counterpoint.generate import (
     generate_counterpoint,
     generate_exercise,
 )
+from counterpoint.generate_held import generate_held
 from counterpoint.generate_moving import Part, generate_moving
 from counterpoint.generate_three import Setting, generate_trio, new_cantus
 from counterpoint.midi import DEFAULT_TEMPO, INSTRUMENTS, to_midi
@@ -112,8 +113,6 @@ def _check_options(args: argparse.Namespace) -> None:
 
 def _check_limits(args: argparse.Namespace) -> None:
     """Refuse what the number of voices cannot have."""
-    if args.voices == 3 and args.species > 3:
-        raise ValueError("fourth and fifth species are for 2 voices so far")
     if args.instruments and len(args.instruments) != args.voices:
         raise ValueError(f"--instruments needs {args.voices} names, top first")
 
@@ -134,7 +133,8 @@ def _trio(setting: Setting, args: argparse.Namespace, rng: random.Random) -> Exe
     """Three voices around a cantus firmus."""
     if args.species == 1:
         return generate_trio(setting, rng)
-    return generate_moving(setting, Part(_mover(args), args.species), rng)
+    make = generate_held if args.species > 3 else generate_moving
+    return make(setting, Part(_mover(args), args.species), rng)
 
 
 def _from_file(args: argparse.Namespace, rng: random.Random) -> Exercise:

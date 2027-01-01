@@ -3,7 +3,8 @@
 from collections.abc import Iterator
 from itertools import combinations
 
-from counterpoint.model import Exercise, Violation
+from counterpoint.model import Exercise, Violation, sung
+from counterpoint.rules import held_trio
 from counterpoint.rules.base import Rule
 from counterpoint.rules.melody import MELODY_RULES, MELODY_STYLE, Line
 from counterpoint.rules.moving import (
@@ -19,7 +20,7 @@ from counterpoint.rules.three_voices import (
     NEIGHBOUR_STYLE,
     Chords,
 )
-from counterpoint.slots import Timeline, duo, timeline
+from counterpoint.slots import Timeline, duo, places, timeline
 
 
 def _columns(exercise: Exercise, line: Timeline) -> tuple:
@@ -33,8 +34,8 @@ def _columns(exercise: Exercise, line: Timeline) -> tuple:
 def mover_of(exercise: Exercise) -> int | None:
     """The moving voice, if any; other mixtures are not supported."""
     species = [exercise.voices[i].species for i in exercise.counterpoint_indexes]
-    if sorted(species) not in ([1, 1], [1, 2], [1, 3]):
-        raise ValueError("three voices allow at most one in second or third species")
+    if len(species) != 2 or min(species) != 1:
+        raise ValueError("three voices allow at most one above first species")
     moving = [
         i for i in exercise.counterpoint_indexes if exercise.voices[i].species > 1
     ]
@@ -51,7 +52,7 @@ def chords_of(exercise: Exercise) -> Chords:
     voice = exercise.voices[mover]
     positions = tuple(row[mover] for row in line.notes)
     tied = tuple(note.tied for note in voice.notes)
-    extra = (mover, voice.species, positions, line.downbeats, tied)
+    extra = (mover, voice.species, positions, line.downbeats, tied, places(voice))
     return Moving(lines, exercise.cantus_index, exercise.mode, columns, *extra)
 
 
@@ -69,8 +70,9 @@ def line_violations(
     """Apply single-line rules; new voices may end on a raised 3rd."""
     for index, voice in enumerate(exercise.voices):
         is_cantus = index == exercise.cantus_index
-        line = Line(voice, exercise.mode, is_cantus, final_third=not is_cantus)
-        where = (index,), tuple(int(onset) for onset in voice.onsets)
+        heard = sung(voice)
+        line = Line(heard, exercise.mode, is_cantus, final_third=not is_cantus)
+        where = (index,), tuple(int(onset) for onset in heard.onsets)
         yield from _report(cantus if is_cantus else others, line, where)
 
 
@@ -87,9 +89,24 @@ def _pair_violations(exercise: Exercise, rules, voices: tuple) -> Iterator:
 
 def _rule_sets(exercise: Exercise) -> tuple:
     """Chord, pair and extra line rules for this texture."""
-    if mover_of(exercise) is None:
+    mover = mover_of(exercise)
+    if mover is None:
         return CHORD_RULES, DUO_RULES, ()
-    return MOVING_CHORD_RULES, MOVING_DUO_RULES, MOVING_LINE_RULES
+    species = exercise.voices[mover].species
+    if species < 4:
+        return MOVING_CHORD_RULES, MOVING_DUO_RULES, MOVING_LINE_RULES
+    duos = tuple(r for r in MOVING_DUO_RULES if r.id != "W6")
+    return held_trio.CHORD_RULES[species], duos, held_trio.LINE_RULES
+
+
+def _held_style(exercise: Exercise, prefix_only: bool) -> Iterator[Violation]:
+    """Q6, for a fourth species or florid voice."""
+    mover = mover_of(exercise)
+    if mover is None or exercise.voices[mover].species < 4:
+        return
+    where = (0, 1, 2), timeline(exercise).measures
+    rules = _keep(held_trio.STYLE_RULES, prefix_only)
+    yield from _report(rules, chords_of(exercise), where)
 
 
 def rule_violations(
@@ -111,6 +128,7 @@ def style_violations(exercise: Exercise, prefix_only: bool) -> Iterator[Violatio
     """Avoided preferences among three aligned voices."""
     style = _keep(MELODY_STYLE, prefix_only)
     yield from line_violations(exercise, style, style)
+    yield from _held_style(exercise, prefix_only)
     for voices in combinations(range(3), 2):
         neighbours = NEIGHBOUR_STYLE if voices[1] - voices[0] == 1 else ()
         yield from _pair_violations(exercise, DUO_STYLE + neighbours, voices)

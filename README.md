@@ -13,6 +13,7 @@ uv run python main.py generate --species 3 --play --tempo 90
 uv run python main.py generate --voices 3 --play        # three voices, first species
 uv run python main.py generate --voices 3 --cantus-at middle --play
 uv run python main.py generate --voices 3 --species 2 --play   # one of three voices moves
+uv run python main.py generate --voices 3 --species 5 --play   # species 4 and 5 too
 uv run python main.py generate --voices 3 --species 3 --moving bottom --cantus-at top
 uv run python main.py generate --seed 5 --out ex.txt --midi ex.mid
 uv run python main.py generate --cantus my.txt          # against your own cantus firmus

@@ -82,6 +82,14 @@ def test_midi_gives_each_voice_its_instrument() -> None:
     assert bytes([0xC1, 42]) in data
 
 
+def test_midi_evens_out_the_instruments() -> None:
+    """A clarinet is turned down so that it does not drown the piano."""
+    two = parse_exercise("mode: dorian\ncounterpoint: A4:w\ncantus: D4:w")
+    data = to_midi(two, instruments=("piano", "clarinet"))
+    assert bytes([0xB0, 7, 127]) in data
+    assert bytes([0xB1, 7, 74]) in data
+
+
 def test_instruments_must_match_the_voices(tmp_path: Path) -> None:
     """One name per voice, and only known names."""
     path = tmp_path / "e.txt"

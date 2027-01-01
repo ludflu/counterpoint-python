@@ -31,6 +31,8 @@ class Moving(Chords):
     positions: tuple[int | None, ...]
     downbeats: tuple[bool, ...]
     tied: tuple[bool, ...]
+    # (eighth of the measure, length in eighths) of each note of the mover.
+    places: tuple[tuple[int, int], ...] = ()
 
 
 def _clashes(chord: tuple[Pitch, ...]) -> bool:

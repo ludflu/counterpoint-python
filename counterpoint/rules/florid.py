@@ -20,7 +20,9 @@ EIGHTH = 1
 
 
 def _clashes(pair: Pair, i: int) -> bool:
-    """Whether the two voices are dissonant at a position."""
+    """Whether the counterpoint is dissonant at a position."""
+    if pair.clashes:
+        return pair.clashes[i]
     return dissonance((pair.upper[i], pair.lower[i]))
 
 

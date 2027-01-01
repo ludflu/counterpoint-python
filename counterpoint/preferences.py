@@ -6,6 +6,7 @@ from itertools import combinations, pairwise
 from counterpoint.model import Exercise, Voice, sung
 from counterpoint.pitch import Pitch, interval
 from counterpoint.rules.first_species import Pair, vertical
+from counterpoint.rules.held_trio import solo
 from counterpoint.rules.melody import moves
 from counterpoint.slots import duo, pair_of, timeline
 from counterpoint.validate_three import chords_of
@@ -146,12 +147,23 @@ def _suspends(exercise: Exercise) -> bool:
     return any(note.tied for voice in exercise.voices for note in voice.notes)
 
 
+def _suspension_share(exercise: Exercise) -> float:
+    """The share of first beats opening on a held dissonance, in species 4 and 5."""
+    held = [i for i, v in enumerate(exercise.voices) if v.species > 3]
+    if not held:
+        return 0.0
+    chords = chords_of(exercise)
+    pair = solo(chords)
+    downs = zip(pair.clashes, pair.held, pair.downbeats)
+    return _share([clash and tied for clash, tied, down in downs if down])
+
+
 def _trio_score(exercise: Exercise) -> float:
     """Q1 to Q4."""
     total = 4 * _full_chords(exercise) + _bass_cadence(exercise)
-    total += 2 * _suspends(exercise)
+    total += 2 * _suspends(exercise) + 3 * _suspension_share(exercise)
     total += sum(
-        melody_score(exercise.voices[i]) for i in exercise.counterpoint_indexes
+        melody_score(sung(exercise.voices[i])) for i in exercise.counterpoint_indexes
     )
     for top, bottom in combinations(range(3), 2):
         pair = duo(exercise, top, bottom)

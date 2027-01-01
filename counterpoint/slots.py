@@ -19,10 +19,10 @@ def pair_of(exercise: Exercise, other: int) -> tuple[Pair, tuple[int, int]]:
     downbeats = tuple(onset.denominator == 1 for onset in voice.onsets)
     tied = (False, *(note.tied for note in voice.notes[:-1]))
     pair = Pair(*lines, cantus_is_upper, measures, downbeats, tied)
-    return replace(pair, rhythm=_places(voice)), (upper, lower)
+    return replace(pair, rhythm=places(voice)), (upper, lower)
 
 
-def _places(voice: Voice) -> tuple[tuple[int, int], ...]:
+def places(voice: Voice) -> tuple[tuple[int, int], ...]:
     """Where each note starts in its measure, and how long it is."""
     return tuple(
         (tick % PER_MEASURE, int(note.duration * PER_MEASURE))

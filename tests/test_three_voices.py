@@ -7,6 +7,7 @@ import pytest
 
 from counterpoint.cli import main
 from counterpoint.generate import Request
+from counterpoint.generate_held import generate_held
 from counterpoint.generate_moving import Part, generate_moving, resolution_taken
 from counterpoint.generate_three import Setting, generate_exercise, new_cantus
 from counterpoint.model import Mode
@@ -150,3 +151,27 @@ def test_resolution_taken(chord: str, taken: bool) -> None:
     """The top voice's resolution may be doubled only by the bass, octaves below."""
     pitches = tuple(parse_pitch(name) for name in chord.split())
     assert resolution_taken(pitches, 0) is taken
+
+
+@pytest.mark.parametrize("species", [4, 5])
+@pytest.mark.parametrize("position", [0, 1, 2])
+def test_generated_held_voice_is_valid(species: int, position: int) -> None:
+    """A fourth species or florid voice, with the cantus firmus anywhere."""
+    rng = Random(1)
+    request = Request(Mode.DORIAN, species=species)
+    cantus = new_cantus(request, position, rng)
+    mover = 1 if position == 0 else 0
+    setting = Setting(cantus, Mode.DORIAN, position)
+    made = generate_held(setting, Part(mover, species), rng)
+    assert validate(made) == ()
+    assert style_faults(made) == ()
+    assert made.voices[mover].species == species
+    assert any(note.tied for note in made.voices[mover].notes)
+    assert parse_exercise(format_exercise(made)) == made
+
+
+def test_wrong_rhythm_among_three_breaks_x1() -> None:
+    """X1: a fourth species voice without its rest."""
+    text = "mode: dorian\nspecies: 4 1\ncounterpoint: A4:h A4:h D5:w\n"
+    text += "counterpoint: F4:w F4:w\ncantus: D4:w D4:w"
+    assert "X1" in {v.rule for v in validate(parse_exercise(text))}
