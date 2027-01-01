@@ -1,0 +1,4 @@
+# Fux, Gradus ad Parnassum, Fig. 22
+mode: aeolian
+counterpoint: A4:w E4:w G4:w F4:w E4:w C5:w A4:w B4:w B4:w A4:w G#4:w A4:w
+cantus: A3:w C4:w B3:w D4:w C4:w E4:w F4:w E4:w D4:w C4:w B3:w A3:w

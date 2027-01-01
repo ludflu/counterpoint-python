@@ -1,0 +1,5 @@
+# Fux, Gradus ad Parnassum, Fig. 57
+mode: phrygian
+species: 3
+counterpoint: B4:q G4:q A4:q B4:q C5:q B4:q A4:q G4:q F4:q G4:q A4:q B4:q C5:q E4:q F4:q G4:q A4:q C5:q E5:q D5:q C5:q B4:q A4:q C5:q B4:q D5:q B4:q A4:q G4:q B4:q C5:q B4:q A4:q B4:q C5:q D5:q E5:w
+cantus: E4:w C4:w D4:w C4:w A3:w A4:w G4:w E4:w F4:w E4:w

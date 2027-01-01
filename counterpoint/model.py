@@ -1,0 +1,100 @@
+"""Exercises, voices, modes and violations."""
+
+from dataclasses import dataclass
+from enum import Enum
+from fractions import Fraction
+from functools import cached_property
+from itertools import accumulate
+
+from counterpoint.pitch import LETTERS, Pitch
+
+WHOLE = Fraction(1)
+
+
+class Mode(Enum):
+    """A church mode, named by the letter of its final."""
+
+    DORIAN = "D"
+    PHRYGIAN = "E"
+    LYDIAN = "F"
+    MIXOLYDIAN = "G"
+    AEOLIAN = "A"
+    IONIAN = "C"
+
+    @property
+    def final(self) -> int:
+        """Letter index of the final."""
+        return LETTERS.index(self.value)
+
+    @property
+    def allows_b_flat(self) -> bool:
+        """Whether B flat may be used freely."""
+        return self in (Mode.DORIAN, Mode.LYDIAN)
+
+    @property
+    def raised_cadence_letter(self) -> str | None:
+        """The letter raised at a cadence, if this mode raises one."""
+        return {Mode.DORIAN: "C", Mode.MIXOLYDIAN: "F", Mode.AEOLIAN: "G"}.get(self)
+
+
+@dataclass(frozen=True)
+class Note:
+    """A pitch held for a duration in whole notes, optionally tied onward."""
+
+    pitch: Pitch
+    duration: Fraction = WHOLE
+    tied: bool = False
+
+
+@dataclass(frozen=True)
+class Voice:
+    """One line of an exercise, with any opening rest and its species."""
+
+    notes: tuple[Note, ...]
+    rest: Fraction = Fraction(0)
+    species: int = 1
+
+    @cached_property
+    def onsets(self) -> tuple[Fraction, ...]:
+        """When each note starts, in whole notes."""
+        lengths = (note.duration for note in self.notes[:-1])
+        return tuple(accumulate(lengths, initial=self.rest))
+
+    @property
+    def pitches(self) -> tuple[Pitch, ...]:
+        """The pitches in order."""
+        return tuple(note.pitch for note in self.notes)
+
+
+def whole_notes(pitches: tuple[Pitch, ...]) -> Voice:
+    """A voice moving in whole notes."""
+    return Voice(tuple(Note(p) for p in pitches))
+
+
+@dataclass(frozen=True)
+class Exercise:
+    """A cantus firmus and its counterpoints, ordered from top to bottom."""
+
+    mode: Mode
+    voices: tuple[Voice, ...]
+    cantus_index: int
+
+    @property
+    def cantus(self) -> Voice:
+        """The cantus firmus."""
+        return self.voices[self.cantus_index]
+
+    @property
+    def counterpoint_indexes(self) -> tuple[int, ...]:
+        """Positions of every voice other than the cantus firmus."""
+        return tuple(i for i in range(len(self.voices)) if i != self.cantus_index)
+
+
+@dataclass(frozen=True)
+class Violation:
+    """One broken rule at one place. Voices are indexes, counted from the top."""
+
+    rule: str
+    measure: int
+    voices: tuple[int, ...]
+    message: str

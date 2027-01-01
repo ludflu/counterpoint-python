@@ -1,0 +1,5 @@
+# Fux, Gradus ad Parnassum, Fig. 41
+mode: mixolydian
+species: 2
+cantus: G3:w C4:w B3:w G3:w C4:w E4:w D4:w G4:w E4:w C4:w D4:w B3:w A3:w G3:w
+counterpoint: R:h G3:h E3:h F3:h G3:h F3:h E3:h D3:h C3:h E3:h C3:h C4:h B3:h A3:h G3:h B3:h C4:h B3:h A3:h G3:h F#3:h D3:h G3:h B2:h D3:h F#3:h G3:w

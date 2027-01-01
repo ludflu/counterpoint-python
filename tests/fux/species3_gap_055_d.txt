@@ -1,0 +1,5 @@
+# Fux, Gradus ad Parnassum, Fig. 55
+mode: dorian
+species: 3
+counterpoint: D4:q E4:q F4:q G4:q A4:q B4:q C5:q D5:q E5:q D5:q B4:q C5:q D5:q C5:q Bb4:q A4:q Bb4:q C5:q D5:q E5:q F5:q F4:q A4:q B4:q C5:q A4:q Bb4:q C5:q Bb4:q A4:q G4:q Bb4:q A4:q D4:q E4:q F4:q G4:q A4:q B4:q C#5:q D5:w
+cantus: D4:w F4:w E4:w D4:w G4:w F4:w A4:w G4:w F4:w E4:w D4:w

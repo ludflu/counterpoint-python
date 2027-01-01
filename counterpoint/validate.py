@@ -1,0 +1,157 @@
+"""The pure validator: an exercise in, every violation out."""
+
+from collections.abc import Iterator
+from dataclasses import dataclass
+from fractions import Fraction
+
+from counterpoint.model import Exercise, Mode, Violation, Voice
+from counterpoint.rules.base import Rule
+from counterpoint.rules.cantus import CANTUS_RULES
+from counterpoint.rules.first_species import (
+    HARMONY_RULES,
+    HARMONY_STYLE,
+    PARALLELS_RULE,
+)
+from counterpoint.rules.melody import MELODY_RULES, MELODY_STYLE, Line
+from counterpoint.rules.second_species import (
+    SECOND_SPECIES_LINE_RULES,
+    SECOND_SPECIES_RULES,
+)
+from counterpoint.rules.third_species import (
+    THIRD_SPECIES_LINE_RULES,
+    THIRD_SPECIES_RULES,
+)
+from counterpoint.slots import pair_of
+
+
+@dataclass(frozen=True)
+class RuleSet:
+    """The rules for the cantus firmus and for each species of counterpoint."""
+
+    cantus: tuple[Rule, ...]
+    lines: dict[int, tuple[Rule, ...]]
+    harmony: dict[int, tuple[Rule, ...]]
+
+
+RULES = RuleSet(
+    MELODY_RULES + CANTUS_RULES,
+    {
+        1: MELODY_RULES,
+        2: MELODY_RULES + SECOND_SPECIES_LINE_RULES,
+        3: MELODY_RULES + THIRD_SPECIES_LINE_RULES,
+    },
+    {1: HARMONY_RULES, 2: SECOND_SPECIES_RULES, 3: THIRD_SPECIES_RULES},
+)
+STYLE = RuleSet(
+    MELODY_STYLE,
+    {species: MELODY_STYLE for species in (1, 2, 3)},
+    {
+        1: HARMONY_STYLE,
+        2: HARMONY_STYLE + (PARALLELS_RULE,),
+        3: HARMONY_STYLE + (PARALLELS_RULE,),
+    },
+)
+
+
+def _report(rule: Rule, subject: object, where: tuple) -> Iterator[Violation]:
+    """Run one rule; where is (voices, measure of each position)."""
+    voices, measures = where
+    for i in rule.check(subject):
+        yield Violation(rule.id, measures[i] + 1, voices, rule.message)
+
+
+def _line_violations(exercise: Exercise, rules: RuleSet) -> Iterator[Violation]:
+    """Apply the rules for single lines to each voice."""
+    for index, voice in enumerate(exercise.voices):
+        is_cantus = index == exercise.cantus_index
+        line = Line(voice, exercise.mode, is_cantus)
+        where = (index,), tuple(int(onset) for onset in voice.onsets)
+        for rule in rules.cantus if is_cantus else rules.lines[voice.species]:
+            yield from _report(rule, line, where)
+
+
+def _harmony_violations(exercise: Exercise, rules: RuleSet) -> Iterator[Violation]:
+    """Apply the rules that compare each counterpoint with the cantus firmus."""
+    for other in exercise.counterpoint_indexes:
+        pair, voices = pair_of(exercise, other)
+        for rule in rules.harmony[exercise.voices[other].species]:
+            yield from _report(rule, pair, (voices, pair.measures))
+
+
+def _rhythms(species: int, length: int) -> list[tuple[Fraction, list]]:
+    """The allowed (opening rest, note values) against a cantus firmus."""
+    whole = Fraction(1)
+    if species == 1:
+        return [(Fraction(0), [whole] * length)]
+    per_measure = 2 if species == 2 else 4
+    value = whole / per_measure
+    moving = [value] * (per_measure * (length - 1))
+    return [(Fraction(0), [*moving, whole]), (value, [*moving[1:], whole])]
+
+
+def _fits(voice: Voice, length: int) -> bool:
+    """Whether a counterpoint has the rhythm of its species."""
+    values = [note.duration for note in voice.notes]
+    tied = any(note.tied for note in voice.notes)
+    return not tied and (voice.rest, values) in _rhythms(voice.species, length)
+
+
+def _partial_fit(voice: Voice, length: int) -> bool:
+    """Whether an unfinished counterpoint stays within the cantus firmus."""
+    return int(voice.onsets[-1]) < length
+
+
+def _misaligned(exercise: Exercise, prefix_only: bool) -> Iterator[Violation]:
+    """C1, S1 or T1: the rhythm of each counterpoint."""
+    length = len(exercise.cantus.notes)
+    fits = _partial_fit if prefix_only else _fits
+    for index in exercise.counterpoint_indexes:
+        voice = exercise.voices[index]
+        if not fits(voice, length):
+            rule = {1: "C1", 2: "S1", 3: "T1"}[voice.species]
+            message = f"rhythm is not that of species {voice.species}"
+            yield Violation(rule, 1, (index, exercise.cantus_index), message)
+
+
+def _applicable(rules: RuleSet, prefix_only: bool) -> RuleSet:
+    """Drop the rules that cannot judge an unfinished exercise."""
+
+    def keep(group: tuple[Rule, ...]) -> tuple[Rule, ...]:
+        return tuple(r for r in group if r.prefix_safe or not prefix_only)
+
+    lines = {k: keep(v) for k, v in rules.lines.items()}
+    harmony = {k: keep(v) for k, v in rules.harmony.items()}
+    return RuleSet(keep(rules.cantus), lines, harmony)
+
+
+def _apply(exercise: Exercise, rules: RuleSet, prefix_only: bool) -> list:
+    """Every finding of one rule set; harmony needs the rhythm to be right."""
+    chosen = _applicable(rules, prefix_only)
+    found = list(_line_violations(exercise, chosen))
+    if next(_misaligned(exercise, prefix_only), None) is None:
+        found += _harmony_violations(exercise, chosen)
+    return found
+
+
+def validate(exercise: Exercise, prefix_only: bool = False) -> tuple[Violation, ...]:
+    """Every violation in an exercise; empty means valid.
+
+    With prefix_only, apply just the rules that can judge an unfinished one.
+    """
+    found = _apply(exercise, RULES, prefix_only)
+    found += _misaligned(exercise, prefix_only)
+    return tuple(sorted(found, key=lambda v: (v.measure, v.rule)))
+
+
+def style_faults(
+    exercise: Exercise, prefix_only: bool = False
+) -> tuple[Violation, ...]:
+    """Preferences the generator avoids. These never make an exercise invalid."""
+    return tuple(_apply(exercise, STYLE, prefix_only))
+
+
+def validate_cantus(
+    cantus: Voice, mode: Mode, prefix_only: bool = False
+) -> tuple[Violation, ...]:
+    """Every violation in a cantus firmus on its own."""
+    return validate(Exercise(mode, (cantus,), 0), prefix_only)

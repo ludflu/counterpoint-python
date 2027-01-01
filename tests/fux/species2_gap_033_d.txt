@@ -1,0 +1,5 @@
+# Fux, Gradus ad Parnassum, Fig. 33 (corrected version of 26)
+mode: dorian
+species: 2
+counterpoint: A4:h D5:h A4:h B4:h C5:h G4:h A4:h D5:h B4:h C5:h D5:h A4:h C5:h D5:h E5:h B4:h D5:h A4:h B4:h C#5:h D5:w
+cantus: D4:w F4:w E4:w D4:w G4:w F4:w A4:w G4:w F4:w E4:w D4:w

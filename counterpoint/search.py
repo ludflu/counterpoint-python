@@ -1,0 +1,55 @@
+"""Seeded backtracking over one choice of pitch per position."""
+
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass
+from random import Random
+
+from counterpoint.pitch import Pitch
+
+Line = tuple[Pitch, ...]
+
+
+@dataclass(frozen=True)
+class Problem:
+    """Candidate pitches per position, with tests for openings and whole lines."""
+
+    domains: tuple[tuple[Pitch, ...], ...]
+    viable: Callable[[Line], bool]
+    complete: Callable[[Line], bool]
+
+
+@dataclass
+class _Budget:
+    """How many more openings may be tried before giving up."""
+
+    left: int
+
+
+def _ordered(options: tuple[Pitch, ...], line: Line, rng: Random) -> list[Pitch]:
+    """Shuffle the options, tending to try those near the last note first."""
+    last = line[-1].step if line else None
+
+    def key(pitch: Pitch) -> float:
+        """Distance from the last note, blurred by chance."""
+        return rng.random() * 4 + (0 if last is None else abs(pitch.step - last))
+
+    return sorted(options, key=key)
+
+
+def _extend(problem: Problem, line: Line, state: tuple) -> Iterator[Line]:
+    """Depth-first completions of an opening."""
+    rng, budget = state
+    if len(line) == len(problem.domains):
+        if problem.complete(line):
+            yield line
+        return
+    for pitch in _ordered(problem.domains[len(line)], line, rng):
+        longer = (*line, pitch)
+        budget.left -= 1
+        if budget.left > 0 and problem.viable(longer):
+            yield from _extend(problem, longer, state)
+
+
+def solve(problem: Problem, rng: Random, budget: int = 4000) -> Line | None:
+    """One solution, or None if the budget runs out first."""
+    return next(_extend(problem, (), (rng, _Budget(budget))), None)
