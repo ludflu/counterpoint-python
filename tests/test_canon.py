@@ -15,6 +15,12 @@ FUX = Path(__file__).parent / "fux"
 # Fux's own exceptions to the rules, accepted as such.
 # Figs. 41 and 56 have a raised note that falls before it rises to the final (M1).
 EXCEPTIONS = {"species2_gap_041_g": {"M1"}, "species3_gap_056_d": {"M1"}}
+# Three voices: a chromatic step, an eleventh, and a leap into a fifth or octave.
+EXCEPTIONS |= {
+    "species1_gap_110_f": {"M2", "M3"},
+    "species1_gap_111_f": {"M7"},
+    "species1_gap_116_a": {"V4"},
+}
 SOLUTIONS = sorted(FUX.glob("species*.txt"))
 
 
@@ -102,6 +108,17 @@ BROKEN = [
     ("T4", "055", 0, {11: "A4"}),  # a cambiata that does not step back
     ("T8", "055", 0, {4: "F4"}),
     ("T9", "055", 0, {1: "D4"}),
+    # Three voices: Fig. 101, cantus firmus on top.
+    ("M1", "101", 1, {3: "F#3"}),
+    ("V1", "101", 1, {1: "G3"}),
+    ("V2", "101", 1, {1: "E4"}),
+    ("V3", "101", 2, {1: "F3", 2: "E3"}),
+    ("V4", "101", 1, {1: "C5"}),
+    ("V5", "101", 1, {1: "D3"}),
+    ("V6", "101", 2, {0: "F3"}),
+    ("V7", "101", 1, {0: "B3"}),
+    ("V8", "101", 1, {10: "F4"}),
+    ("V9", "101", 1, {9: "A3"}),
     ("CF2", "005", 1, {0: "E4"}),
     ("CF3", "005", 1, {9: "C4"}),
     ("CF4", "005", 1, {2: "F4"}),
@@ -141,6 +158,7 @@ def test_every_rule_has_a_breaking_case() -> None:
     rules = {"M1", "M2", "M3", "M7", "C2", "C3", "C4", "C5", "C6", "C9"}
     rules |= {"CF2", "CF3", "CF4", "CF5", "S3", "S4", "S8", "S9"}
     rules |= {"T3", "T4", "T8", "T9"}
+    rules |= {f"V{i}" for i in range(1, 10)}
     assert rules == {rule for rule, *_ in BROKEN}
 
 

@@ -8,6 +8,8 @@ uv run python main.py generate --mode phrygian --below  # other modes and placem
 uv run python main.py generate --species 2 --play       # two notes against one
 uv run python main.py generate --species 3 --play       # four notes against one
 uv run python main.py generate --species 3 --play --tempo 90
+uv run python main.py generate --voices 3 --play        # three voices, first species
+uv run python main.py generate --voices 3 --cantus-at middle --play
 uv run python main.py generate --seed 5 --out ex.txt --midi ex.mid
 uv run python main.py generate --cantus my.txt          # against your own cantus firmus
 uv run python main.py check ex.txt                      # list every broken rule

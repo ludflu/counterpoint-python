@@ -1,6 +1,6 @@
 # Rules
 
-**Status: first and second species approved and built. Third species approved and built. P8 is still unreviewed.**
+**Status: first and second species approved and built. Third species approved and built. Three voices in first species approved and built. P8 is still unreviewed.**
 
 Source column:
 
@@ -129,9 +129,44 @@ M4, M5, M6, C7 and C8 stay preferences that the generator never breaks.
 Left out on purpose: **neighbour tones** and the **double neighbour**. Later
 pedagogy allows both, but Fux uses neither in these solutions.
 
+## Three voices, first species
+
+Three voices in whole notes, with the cantus firmus on top, in the middle or at
+the bottom. The Fux column counts his 16 three-voice first species solutions,
+measured before this draft was written. "Lowest voice" means whichever note
+sounds lowest at that moment. "Pair" rules apply to all three pairs of voices.
+
+The cantus firmus rules, the melodic rules (M1, M2, M3, M7) and C1 carry over.
+These replace C2 to C6 and C9:
+
+| ID | Rule | Scope | Source | Fux |
+|----|------|-------|--------|-----|
+| V1 | Each upper note is consonant with the lowest one: 3rd, perfect 5th, 6th, octave or unison. | sonority | Fux | always |
+| V2 | The two upper voices may form a 4th, augmented 4th or diminished 5th between themselves, but no 2nd or 7th. | sonority | Fux | never a 2nd or 7th |
+| V3 | No parallel 5ths or octaves. | pair | Fux | never |
+| V4 | Similar motion into a 5th or octave is allowed only if the upper voice of that pair moves by step. | pair | Fux / Modern | 16 of 17 cases |
+| V5 | No two voices share a unison except on the first and last notes. | pair | Fux | never |
+| V6 | The lowest voice begins and ends on the final. | sonority | Fux | 16 of 16 |
+| V7 | The first chord may contain the 3rd and 5th above the final. | sonority | Fux | 13 have a 3rd |
+| V8 | The last chord may contain the 5th or a major 3rd, never a minor 3rd. The 3rd is raised where needed (an exception to M1). | sonority | Fux | 6 contain one |
+| V9 | One other voice makes the two-voice cadence (C4) with the cantus firmus. | pair | Fux | 16 of 16 |
+
+| ID | Preference | Fux |
+|----|------------|-----|
+| Q1 | Full chords: a 3rd with a 5th or 6th above the lowest voice. | 61% of inner chords, every penultimate chord |
+| Q2 | The lowest voice falls a 5th or rises a 4th into the final. | 10 of 16 |
+| Q3 | The other preferences (P1 to P8) apply to each voice or pair. | |
+
+The generator never produces these, though the validator accepts them: M4, M5,
+M6, C8 (voices cross), four parallel 3rds or 6ths, and neighbouring voices more
+than a 12th apart. The outer voices may be further apart.
+
 ## Recorded exceptions
 
 | Figure | Rule | What Fux does |
 |--------|------|---------------|
 | 41 | M1 | A raised F falls to D before rising to G. The rule stays as written. |
 | 56 | M1 | The same: a raised note falls before rising to the final. |
+| 110 | M2, M3 | Three voices: a B♭ to B step. |
+| 111 | M7 | Three voices: a range of an 11th. |
+| 116 | V4 | Three voices: a leap into a perfect consonance in similar motion. |

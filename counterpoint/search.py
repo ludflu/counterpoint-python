@@ -16,6 +16,7 @@ class Problem:
     domains: tuple[tuple[Pitch, ...], ...]
     viable: Callable[[Line], bool]
     complete: Callable[[Line], bool]
+    distance: Callable[[object, object], int] | None = None
 
 
 @dataclass
@@ -25,15 +26,20 @@ class _Budget:
     left: int
 
 
-def _ordered(options: tuple[Pitch, ...], line: Line, rng: Random) -> list[Pitch]:
-    """Shuffle the options, tending to try those near the last note first."""
-    last = line[-1].step if line else None
+def _steps(before: Pitch, after: Pitch) -> int:
+    """How far apart two pitches are."""
+    return abs(after.step - before.step)
 
-    def key(pitch: Pitch) -> float:
-        """Distance from the last note, blurred by chance."""
-        return rng.random() * 4 + (0 if last is None else abs(pitch.step - last))
 
-    return sorted(options, key=key)
+def _ordered(problem: Problem, line: Line, rng: Random) -> list:
+    """Shuffle the options, tending to try those near the last one first."""
+    measure = problem.distance or _steps
+
+    def key(option: object) -> float:
+        """Distance from the last choice, blurred by chance."""
+        return rng.random() * 4 + (measure(line[-1], option) if line else 0)
+
+    return sorted(problem.domains[len(line)], key=key)
 
 
 def _extend(problem: Problem, line: Line, state: tuple) -> Iterator[Line]:
@@ -43,7 +49,7 @@ def _extend(problem: Problem, line: Line, state: tuple) -> Iterator[Line]:
         if problem.complete(line):
             yield line
         return
-    for pitch in _ordered(problem.domains[len(line)], line, rng):
+    for pitch in _ordered(problem, line, rng):
         longer = (*line, pitch)
         budget.left -= 1
         if budget.left > 0 and problem.viable(longer):

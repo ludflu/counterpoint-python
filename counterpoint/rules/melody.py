@@ -20,6 +20,7 @@ class Line:
     voice: Voice
     mode: Mode
     is_cantus: bool
+    final_third: bool = False
 
 
 def moves(pitches: tuple[Pitch, ...]) -> tuple[Interval, ...]:
@@ -52,7 +53,14 @@ def _in_mode(line: Line, i: int) -> bool:
         return True
     if pitch.alter == -1:
         return pitch.letter == "B" and line.mode.allows_b_flat
-    return _is_raised(line, i)
+    return _is_raised(line, i) or _is_final_third(line, i)
+
+
+def _is_final_third(line: Line, i: int) -> bool:
+    """V8: the raised 3rd of a closing chord."""
+    last = i == len(line.voice.notes) - 1
+    pitch = line.voice.pitches[i]
+    return line.final_third and last and pitch.letter == line.mode.raised_third
 
 
 def outside_mode(line: Line) -> Iterator[int]:

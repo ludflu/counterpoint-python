@@ -31,7 +31,7 @@ class Request:
     species: int = 1
 
 
-def _naturals(low: int, high: int, mode: Mode) -> tuple[Pitch, ...]:
+def naturals(low: int, high: int, mode: Mode) -> tuple[Pitch, ...]:
     """The pitches usable between two diatonic steps."""
     plain = [Pitch(step) for step in range(low, high + 1)]
     if mode.allows_b_flat:
@@ -55,7 +55,7 @@ def _good_cantus(line: Line, mode: Mode, partial: bool) -> bool:
 def _cantus_problem(mode: Mode, length: int) -> Problem:
     """The search for a cantus firmus."""
     home = _home(mode)
-    middle = _naturals(home - 3, home + 7, mode)
+    middle = naturals(home - 3, home + 7, mode)
     ends = (Pitch(home),)
     domains = (ends, *[middle] * (length - 3), (Pitch(home + 1),), ends)
     return Problem(
@@ -118,7 +118,7 @@ def _domains(cantus: Voice, request: Request) -> tuple[tuple[Pitch, ...], ...]:
     if request.below:
         low, high = min(steps) - 11, max(steps)
     size = _size(cantus, request.species)
-    domains = [_naturals(low, high, request.mode)] * size
+    domains = [naturals(low, high, request.mode)] * size
     domains[-2] = _sharpened(domains[-2], request.mode.raised_cadence_letter)
     if request.mode is Mode.AEOLIAN and request.species > 1:
         domains[-3] = _sharpened(domains[-3], "F")

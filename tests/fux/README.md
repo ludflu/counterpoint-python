@@ -1,6 +1,7 @@
-# Fux's two-voice solutions
+# Fux's solutions
 
-Solutions from *Gradus ad Parnassum* (1725), first to third species, converted
+Solutions from *Gradus ad Parnassum* (1725), two voices in first to third species, and three voices in
+first species (figures 101 onwards), converted
 from the `.krn` files of Mark Gotham's transcription,
 <https://github.com/MarkGotham/species>. Each file's first line gives the figure
 (numbered as in the 1965 Mann edition).

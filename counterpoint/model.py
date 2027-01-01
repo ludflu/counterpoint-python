@@ -32,6 +32,11 @@ class Mode(Enum):
         return self in (Mode.DORIAN, Mode.LYDIAN)
 
     @property
+    def raised_third(self) -> str | None:
+        """The letter raised to give a major 3rd over the final, if it must be."""
+        return {Mode.DORIAN: "F", Mode.PHRYGIAN: "G", Mode.AEOLIAN: "C"}.get(self)
+
+    @property
     def raised_cadence_letter(self) -> str | None:
         """The letter raised at a cadence, if this mode raises one."""
         return {Mode.DORIAN: "C", Mode.MIXOLYDIAN: "F", Mode.AEOLIAN: "G"}.get(self)

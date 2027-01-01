@@ -16,6 +16,10 @@ _Avoid_: Countermelody, counter melody, counterpoint melody
 Any one of the lines in an exercise, whether cantus firmus or counterpoint.
 _Avoid_: Part, track
 
+**Lowest voice**:
+Whichever voice sounds lowest at a given moment, from which consonance is judged.
+_Avoid_: Bass
+
 **Exercise**:
 A cantus firmus together with its counterpoints.
 _Avoid_: Composition, piece

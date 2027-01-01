@@ -22,6 +22,7 @@ from counterpoint.rules.third_species import (
     THIRD_SPECIES_RULES,
 )
 from counterpoint.slots import pair_of
+from counterpoint.validate_three import rule_violations, style_violations
 
 
 @dataclass(frozen=True)
@@ -124,6 +125,16 @@ def _applicable(rules: RuleSet, prefix_only: bool) -> RuleSet:
     return RuleSet(keep(rules.cantus), lines, harmony)
 
 
+def _is_trio(exercise: Exercise) -> bool:
+    """Whether there are three voices; only first species supports that."""
+    voices = exercise.voices
+    if len(voices) > 3:
+        raise ValueError("at most three voices are supported")
+    if len(voices) == 3 and any(voice.species != 1 for voice in voices):
+        raise ValueError("three voices are supported in first species only")
+    return len(voices) == 3
+
+
 def _apply(exercise: Exercise, rules: RuleSet, prefix_only: bool) -> list:
     """Every finding of one rule set; harmony needs the rhythm to be right."""
     chosen = _applicable(rules, prefix_only)
@@ -133,12 +144,21 @@ def _apply(exercise: Exercise, rules: RuleSet, prefix_only: bool) -> list:
     return found
 
 
+def _rule_findings(exercise: Exercise, prefix_only: bool) -> list:
+    """Broken rules, by the rule set that suits the number of voices."""
+    if not _is_trio(exercise):
+        return _apply(exercise, RULES, prefix_only)
+    if next(_misaligned(exercise, prefix_only), None):
+        return []
+    return list(rule_violations(exercise, RULES.cantus, prefix_only))
+
+
 def validate(exercise: Exercise, prefix_only: bool = False) -> tuple[Violation, ...]:
     """Every violation in an exercise; empty means valid.
 
     With prefix_only, apply just the rules that can judge an unfinished one.
     """
-    found = _apply(exercise, RULES, prefix_only)
+    found = _rule_findings(exercise, prefix_only)
     found += _misaligned(exercise, prefix_only)
     return tuple(sorted(found, key=lambda v: (v.measure, v.rule)))
 
@@ -147,6 +167,8 @@ def style_faults(
     exercise: Exercise, prefix_only: bool = False
 ) -> tuple[Violation, ...]:
     """Preferences the generator avoids. These never make an exercise invalid."""
+    if _is_trio(exercise):
+        return tuple(style_violations(exercise, prefix_only))
     return tuple(_apply(exercise, STYLE, prefix_only))
 
 
