@@ -44,12 +44,15 @@ def _mode(fields: list[tuple[str, str]]) -> Mode:
     return Mode[names[0]]
 
 
-def _species(fields: list[tuple[str, str]]) -> int:
-    """The species of the counterpoints, first unless stated."""
+def _species(fields: list[tuple[str, str]], count: int) -> list[int]:
+    """The species of each counterpoint, top first; one number serves for all."""
     values = [value for name, value in fields if name == "species"] or ["1"]
-    if len(values) != 1 or values[0] not in ("1", "2", "3"):
-        raise ValueError("'species:' must be 1, 2 or 3")
-    return int(values[0])
+    words = values[0].split()
+    words = words * count if len(words) == 1 else words
+    known = set(values[0].split()) <= {"1", "2", "3", "4", "5"}
+    if len(values) != 1 or len(words) != count or not known:
+        raise ValueError("'species:' takes 1 to 5, one for each counterpoint")
+    return [int(word) for word in words]
 
 
 def parse_voice(text: str, species: int = 1) -> Voice:
@@ -78,15 +81,21 @@ def parse_exercise(text: str) -> Exercise:
     names = [name for name, _ in parts]
     if names.count("cantus") != 1 or set(names) - {"cantus", "counterpoint"}:
         raise ValueError("expected one 'cantus:' line and 'counterpoint:' lines")
-    species = _species(fields)
-    voices = tuple(parse_voice(v, 1 if n == "cantus" else species) for n, v in parts)
+    species = iter(_species(fields, len(parts) - 1))
+    voices = tuple(
+        parse_voice(v, 1 if n == "cantus" else next(species)) for n, v in parts
+    )
     return Exercise(_mode(fields), voices, names.index("cantus"))
 
 
 def format_exercise(exercise: Exercise) -> str:
     """Write an exercise in the text format."""
-    species = max(voice.species for voice in exercise.voices)
-    lines = [f"mode: {exercise.mode.name.lower()}", f"species: {species}"]
+    species = [str(exercise.voices[i].species) for i in exercise.counterpoint_indexes]
+    shared = species[:1] if len(set(species)) < 2 else species
+    lines = [
+        f"mode: {exercise.mode.name.lower()}",
+        f"species: {' '.join(shared or '1')}",
+    ]
     for i, voice in enumerate(exercise.voices):
         name = "cantus" if i == exercise.cantus_index else "counterpoint"
         lines.append(f"{name}: {format_voice(voice)}")

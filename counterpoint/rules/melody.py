@@ -1,6 +1,6 @@
 """Melodic rules and preferences, applied to single lines."""
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from itertools import pairwise
 
@@ -20,14 +20,15 @@ class Line:
     voice: Voice
     mode: Mode
     is_cantus: bool
+    final_third: bool = False
 
 
-def moves(pitches: tuple[Pitch, ...]) -> tuple[Interval, ...]:
+def moves(pitches: Sequence[Pitch]) -> Sequence[Interval]:
     """The melodic intervals of a line."""
     return tuple(interval(a, b) for a, b in pairwise(pitches))
 
 
-def _leads_up(pitches: tuple[Pitch, ...], i: int, alter: int) -> bool:
+def _leads_up(pitches: Sequence[Pitch], i: int, alter: int) -> bool:
     """Whether the next note is a step higher with the given alteration."""
     after = pitches[i + 1 : i + 2]
     return bool(after) and after[0] == Pitch(pitches[i].step + 1, alter)
@@ -52,7 +53,24 @@ def _in_mode(line: Line, i: int) -> bool:
         return True
     if pitch.alter == -1:
         return pitch.letter == "B" and line.mode.allows_b_flat
-    return _is_raised(line, i)
+    if _is_raised(line, i) or _is_final_third(line, i):
+        return True
+    return _is_cadence_measure_note(line, i)
+
+
+def _is_cadence_measure_note(line: Line, i: int) -> bool:
+    """M1: the leading tone, anywhere in the next-to-last measure."""
+    pitch, onsets = line.voice.pitches[i], line.voice.onsets
+    penultimate = int(onsets[i]) == int(onsets[-1]) - 1
+    leading = pitch.letter == line.mode.raised_cadence_letter and pitch.alter == 1
+    return leading and penultimate and not line.is_cantus
+
+
+def _is_final_third(line: Line, i: int) -> bool:
+    """V8: the raised 3rd of a closing chord."""
+    last = i == len(line.voice.notes) - 1
+    pitch = line.voice.pitches[i]
+    return line.final_third and last and pitch.letter == line.mode.raised_third
 
 
 def outside_mode(line: Line) -> Iterator[int]:
@@ -102,7 +120,7 @@ def bad_leap_chain(line: Line) -> Iterator[int]:
             yield i + 2
 
 
-def turning_points(pitches: tuple[Pitch, ...]) -> tuple[int, ...]:
+def turning_points(pitches: Sequence[Pitch]) -> Sequence[int]:
     """Positions of the ends of a line and of each change of direction."""
     ways = [(i, m.direction) for i, m in enumerate(moves(pitches)) if m.direction]
     turns = [i for (_, a), (i, b) in pairwise(ways) if a != b]
@@ -119,8 +137,10 @@ def outlined_tritone(line: Line) -> Iterator[int]:
 
 
 def wide_range(line: Line) -> Iterator[int]:
-    """M7: a tenth in first species and the cantus firmus, otherwise a twelfth."""
-    limit = 9 if line.voice.species == 1 else 11
+    """M7: a tenth for first species, and fourth in two voices; else a twelfth."""
+    # final_third marks a new voice among three.
+    narrow = (1,) if line.final_third else (1, 4)
+    limit = 9 if line.voice.species in narrow else 11
     steps = [p.step for p in line.voice.pitches]
     for i in range(len(steps)):
         if max(steps[: i + 1]) - min(steps[: i + 1]) > limit:

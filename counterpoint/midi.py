@@ -1,5 +1,6 @@
 """Turn an exercise into a standard MIDI file."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from counterpoint.model import Exercise, Voice
@@ -7,7 +8,33 @@ from counterpoint.model import Exercise, Voice
 TICKS_PER_QUARTER = 480
 DEFAULT_TEMPO = 120
 VELOCITY = 80
-PIANO = 0
+# General MIDI program numbers of patches that TiMidity's freepats provides.
+INSTRUMENTS = {
+    "piano": 0,
+    "harpsichord": 6,
+    "organ": 19,
+    "violin": 40,
+    "cello": 42,
+    "horn": 60,
+    "oboe": 68,
+    "bassoon": 70,
+    "clarinet": 71,
+    "flute": 73,
+}
+# Channel volumes that bring each patch to about 2 dB under the piano, measured
+# from TiMidity's output. Held notes sound louder than a piano's decaying ones.
+VOLUMES = {
+    "piano": 127,
+    "harpsichord": 127,
+    "organ": 99,
+    "violin": 101,
+    "cello": 81,
+    "horn": 88,
+    "oboe": 77,
+    "bassoon": 72,
+    "clarinet": 74,
+    "flute": 77,
+}
 
 
 @dataclass(frozen=True)
@@ -27,9 +54,9 @@ def _variable_length(value: int) -> bytes:
 
 
 def _whole_note_ticks(exercise: Exercise) -> int:
-    """A written whole note sounds as a quarter, or a half in third species."""
+    """A written whole note sounds as a quarter, or a half from third species on."""
     fastest = max(voice.species for voice in exercise.voices)
-    return TICKS_PER_QUARTER * (2 if fastest == 3 else 1)
+    return TICKS_PER_QUARTER * (2 if fastest >= 3 else 1)
 
 
 def _spans(voice: Voice, whole: int) -> list[tuple[int, int, int]]:
@@ -64,13 +91,35 @@ def _track(events: list[Event]) -> bytes:
     return b"MTrk" + len(body).to_bytes(4, "big") + body
 
 
-def to_midi(exercise: Exercise, tempo: int = DEFAULT_TEMPO) -> bytes:
-    """A single-track MIDI file with each voice on its own channel."""
+def _voice_names(voices: int, instruments: Sequence[str]) -> Sequence[str]:
+    """One instrument per voice: all piano unless they are named."""
+    names = instruments or ("piano",) * voices
+    if len(names) != voices:
+        raise ValueError(f"name {voices} instruments, one per voice, top first")
+    return names
+
+
+def _setup(channel: int, name: str) -> list[Event]:
+    """Choose a channel's instrument and set its volume."""
+    program = bytes([0xC0 | channel, INSTRUMENTS[name]])
+    return [Event(0, program), Event(0, bytes([0xB0 | channel, 7, VOLUMES[name]]))]
+
+
+def _tempo_event(tempo: int) -> Event:
+    """The message that sets the speed."""
     microseconds = (60_000_000 // tempo).to_bytes(3, "big")
-    events = [Event(0, b"\xff\x51\x03" + microseconds)]
+    return Event(0, b"\xff\x51\x03" + microseconds)
+
+
+def to_midi(
+    exercise: Exercise, tempo: int = DEFAULT_TEMPO, instruments: Sequence[str] = ()
+) -> bytes:
+    """A single-track MIDI file with each voice on its own channel."""
+    events = [_tempo_event(tempo)]
     whole = _whole_note_ticks(exercise)
+    names = _voice_names(len(exercise.voices), instruments)
     for channel, voice in enumerate(exercise.voices):
-        events.append(Event(0, bytes([0xC0 | channel, PIANO])))
+        events += _setup(channel, names[channel])
         events += _voice_events(voice, channel, whole)
     header = b"MThd\x00\x00\x00\x06\x00\x00\x00\x01"
     return header + TICKS_PER_QUARTER.to_bytes(2, "big") + _track(events)

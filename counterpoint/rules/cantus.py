@@ -2,16 +2,20 @@
 
 from collections.abc import Iterator
 
+from counterpoint.model import Voice
 from counterpoint.rules.base import Rule, Scope
 from counterpoint.rules.melody import Line
 
 
 def bad_length(line: Line) -> Iterator[int]:
     """CF1."""
-    notes = line.voice.notes
-    wrong_value = any(note.duration != 1 or note.tied for note in notes)
-    if wrong_value or not 8 <= len(notes) <= 14:
+    if not 8 <= len(line.voice.notes) <= 14:
         yield 0
+
+
+def unmetred(voice: Voice) -> bool:
+    """CF1: whether a cantus has a rest, a tie or a note that is not whole."""
+    return bool(voice.rest) or any(n.duration != 1 or n.tied for n in voice.notes)
 
 
 def off_final(line: Line) -> Iterator[int]:

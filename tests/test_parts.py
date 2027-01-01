@@ -1,5 +1,6 @@
 """Melody helpers, preferences, search and playback."""
 
+from collections.abc import Sequence
 from random import Random
 
 import pytest
@@ -14,7 +15,7 @@ from counterpoint.rules.melody import moves, turning_points
 from counterpoint.search import Problem, solve
 
 
-def pitches(text: str) -> tuple[Pitch, ...]:
+def pitches(text: str) -> Sequence[Pitch]:
     """Parse a space-separated line."""
     return tuple(map(parse_pitch, text.split()))
 

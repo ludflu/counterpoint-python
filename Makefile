@@ -1,7 +1,7 @@
 .PHONY: run test lint format
 
 run:
-	uv run python main.py generate --play --species 3
+	uv run python main.py generate --play --species 2
 
 test:
 	uv run pytest -q

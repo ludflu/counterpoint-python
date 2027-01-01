@@ -74,6 +74,32 @@ def test_midi_plays_whole_notes_as_quarters_on_piano() -> None:
     assert b"\x83\x60" + bytes([0x80, 62, 0]) in data
 
 
+def test_midi_gives_each_voice_its_instrument() -> None:
+    """Instruments are named top first, one per channel."""
+    two = parse_exercise("mode: dorian\ncounterpoint: A4:w\ncantus: D4:w")
+    data = to_midi(two, instruments=("flute", "cello"))
+    assert bytes([0xC0, 73]) in data
+    assert bytes([0xC1, 42]) in data
+
+
+def test_midi_evens_out_the_instruments() -> None:
+    """A clarinet is turned down so that it does not drown the piano."""
+    two = parse_exercise("mode: dorian\ncounterpoint: A4:w\ncantus: D4:w")
+    data = to_midi(two, instruments=("piano", "clarinet"))
+    assert bytes([0xB0, 7, 127]) in data
+    assert bytes([0xB1, 7, 74]) in data
+
+
+def test_instruments_must_match_the_voices(tmp_path: Path) -> None:
+    """One name per voice, and only known names."""
+    path = tmp_path / "e.txt"
+    path.write_text(format_exercise(exercise()))
+    assert main(["play", str(path), "--instruments", "piano"]) == 2
+    assert main(["generate", "--instruments", "piano,organ,cello"]) == 2
+    with pytest.raises(SystemExit):
+        main(["generate", "--instruments", "kazoo,piano"])
+
+
 def test_second_species_text_and_midi() -> None:
     """A rest delays the first note, and the text round-trips."""
     text = "mode: dorian\nspecies: 2\ncounterpoint: R:h A4:h D5:w\ncantus: D4:w D4:w"
@@ -83,7 +109,7 @@ def test_second_species_text_and_midi() -> None:
     assert b"\x81\x70" + bytes([0x90, 69, 80]) in to_midi(parsed)
 
 
-@pytest.mark.parametrize("line", ["species: 4", "counterpoint: R:x A4:h"])
+@pytest.mark.parametrize("line", ["species: 6", "counterpoint: R:x A4:h"])
 def test_bad_species_or_rest_is_rejected(line: str) -> None:
     """Unsupported input raises."""
     with pytest.raises(ValueError):

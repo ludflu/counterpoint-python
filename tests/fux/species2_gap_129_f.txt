@@ -1,0 +1,6 @@
+# Fux, Gradus ad Parnassum, Fig. 129
+mode: lydian
+species: 1 2
+counterpoint: C4:w C4:w C4:w D4:w F4:w G4:w A4:w G4:w C4:w D4:w E4:w F4:w
+cantus: F3:w G3:w A3:w F3:w D3:w E3:w F3:w C4:w A3:w F3:w G3:w F3:w
+counterpoint: R:h F3:h E3:h C3:h F3:h E3:h D3:h C3:h Bb2:h A2:h G2:h C3:h F2:h F3:h E3:h C3:h F3:h E3:h D3:h Bb2:h G2:h C3:h F2:w

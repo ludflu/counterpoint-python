@@ -16,6 +16,10 @@ _Avoid_: Countermelody, counter melody, counterpoint melody
 Any one of the lines in an exercise, whether cantus firmus or counterpoint.
 _Avoid_: Part, track
 
+**Lowest voice**:
+Whichever voice sounds lowest at a given moment, from which consonance is judged.
+_Avoid_: Bass
+
 **Exercise**:
 A cantus firmus together with its counterpoints.
 _Avoid_: Composition, piece
@@ -78,6 +82,24 @@ A note reached by step and left by step in the same direction.
 **Nota cambiata**:
 A figure in which a line steps down into a dissonance, drops a third, then steps back up.
 _Avoid_: Changing note
+
+**Suspension**:
+A note held over the barline so that it becomes a dissonance, then resolved down by step.
+
+**Preparation**:
+The consonance that sounds a note before it is held into a suspension.
+
+**Resolution**:
+The consonance a suspension steps down to.
+
+**Decoration**:
+Notes placed between a suspension and its resolution.
+
+**Anticipation**:
+A note sounded briefly just before it is struck again to be held.
+
+**Neighbour tone**:
+A note reached by step and left by step back to where it came from.
 
 ## Judging
 
