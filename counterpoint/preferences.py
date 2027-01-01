@@ -9,7 +9,7 @@ from counterpoint.rules.first_species import vertical
 from counterpoint.rules.held_trio import solo
 from counterpoint.rules.melody import moves
 from counterpoint.rules.voices import CounterpointPair, VoicePair
-from counterpoint.slots import duo, pair_of, timeline
+from counterpoint.slots import duo, pair_of
 from counterpoint.validate_three import chords_of
 
 IDEAL_STEP_SHARE = 0.75
@@ -126,8 +126,8 @@ def _species_score(pair: VoicePair, species: int) -> float:
 
 def _full_chords(exercise: Exercise) -> float:
     """Q1: the share of inner first beats holding a 3rd and a 5th or 6th."""
-    line, chords = timeline(exercise), chords_of(exercise).columns
-    downs = [chord for chord, down in zip(chords, line.downbeats) if down][1:-1]
+    moments = chords_of(exercise).moments
+    downs = [moment.chord for moment in moments if moment.downbeat][1:-1]
     full = []
     for chord in downs:
         bass = min(chord, key=lambda p: p.midi)

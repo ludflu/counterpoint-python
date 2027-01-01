@@ -1,16 +1,25 @@
 """Rule-driven generation of cantus firmi and counterpoints."""
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from fractions import Fraction
 from itertools import combinations
 from random import Random
 
+from counterpoint.generate_common import (
+    NoSolution,
+    Request,
+    allowed,
+    assemble,
+    domains_for,
+    naturals,
+)
+from counterpoint.generate_florid import can_suspend, florid_candidates
 from counterpoint.model import Exercise, Mode, Note, Voice, whole_notes
 from counterpoint.pitch import Pitch
 from counterpoint.preferences import melody_score, score
 from counterpoint.search import Line, Problem, solve
-from counterpoint.validate import style_faults, validate, validate_cantus
+from counterpoint.validate import style_faults, validate_cantus
 
 PER_MEASURE = {1: 1, 2: 2, 3: 4, 4: 2}
 CANDIDATES = 20
@@ -23,28 +32,6 @@ TIED_ATTEMPTS = 30
 GIVE_UP = 4
 BROKEN_ATTEMPTS = 2
 MOST_BROKEN = 2
-
-
-class NoSolution(Exception):
-    """The search found nothing that satisfies the rules."""
-
-
-@dataclass(frozen=True)
-class Request:
-    """What to generate."""
-
-    mode: Mode = Mode.DORIAN
-    below: bool = False
-    length: int | None = None
-    species: int = 1
-
-
-def naturals(low: int, high: int, mode: Mode) -> Sequence[Pitch]:
-    """The pitches usable between two diatonic steps."""
-    plain = [Pitch(step) for step in range(low, high + 1)]
-    if mode.allows_b_flat:
-        plain += [Pitch(p.step, -1) for p in plain if p.letter == "B"]
-    return tuple(plain)
 
 
 def _home(mode: Mode) -> int:
@@ -97,14 +84,6 @@ def _part(line: Line, species: int, finished: bool = True) -> Voice:
     return Voice(tuple(notes), rest, species)
 
 
-def assemble(cantus: Voice, part: Voice, request: Request) -> Exercise:
-    """Put the counterpoint above or below the cantus firmus."""
-    measures = int(part.onsets[-1]) + 1
-    shortened = Voice(cantus.notes[:measures])
-    voices = (shortened, part) if request.below else (part, shortened)
-    return Exercise(request.mode, voices, 0 if request.below else 1)
-
-
 def _size(cantus: Voice, species: int) -> int:
     """How many notes the counterpoint has; second species opens with a rest."""
     length = len(cantus.notes)
@@ -112,35 +91,6 @@ def _size(cantus: Voice, species: int) -> int:
         return length
     rests = 1 if species == 2 else 0
     return PER_MEASURE[species] * (length - 1) + 1 - rests
-
-
-def _sharpened(options: Sequence[Pitch], letter: str | None) -> Sequence[Pitch]:
-    """The options plus the raised form of one letter."""
-    return options + tuple(Pitch(p.step, 1) for p in options if p.letter == letter)
-
-
-def domains_for(
-    cantus: Voice, request: Request, size: int
-) -> Sequence[Sequence[Pitch]]:
-    """Candidate pitches for each note of the counterpoint."""
-    steps = [p.step for p in cantus.pitches]
-    low, high = min(steps), max(steps) + 11
-    if request.below:
-        low, high = min(steps) - 11, max(steps)
-    domains = [naturals(low, high, request.mode)] * size
-    domains[-2] = _sharpened(domains[-2], request.mode.raised_cadence_letter)
-    if request.mode is Mode.AEOLIAN and request.species > 1:
-        domains[-3] = _sharpened(domains[-3], "F")
-    return tuple(domains)
-
-
-def allowed(exercise: Exercise, partial: bool, excused: str = "") -> bool:
-    """Whether the counterpoint breaks no rule and no avoided preference."""
-    mine = exercise.counterpoint_indexes[0]
-    if any(mine in v.voices for v in validate(exercise, partial)):
-        return False
-    faults = style_faults(exercise, partial)
-    return not any(mine in v.voices and v.rule != excused for v in faults)
 
 
 def _counterpoint_problem(cantus: Voice, request: Request) -> Problem:
@@ -211,7 +161,9 @@ def suspended(line: Line, ties: Ties) -> Voice:
     return Voice(tuple(notes), half, 4)
 
 
-def _tied_allowed(cantus: Voice, request: Request, ties: Ties):
+def _tied_allowed(
+    cantus: Voice, request: Request, ties: Ties
+) -> Callable[[Line, bool], bool]:
     """The judge of a fourth species line, as openings or finished."""
     excused = "C8" if ties.crossing else ""
 
@@ -256,7 +208,7 @@ def _fourth_plans(measures: int, rng: Random) -> Iterator[Ties]:
                 yield Ties(measures, frozenset(broken), crossing)
 
 
-def _fourth_candidates(cantus: Voice, request: Request, rng: Random) -> list:
+def _fourth_candidates(cantus: Voice, request: Request, rng: Random) -> list[Exercise]:
     """Lines with as few broken ties as the cantus firmus allows."""
     for ties in _fourth_plans(len(cantus.notes), rng):
         attempts = BROKEN_ATTEMPTS if ties.broken else TIED_ATTEMPTS
@@ -265,12 +217,9 @@ def _fourth_candidates(cantus: Voice, request: Request, rng: Random) -> list:
     return []
 
 
-def _maker(species: int):
+def _maker(species: int) -> Callable[..., list[Exercise]]:
     """The search that writes a species."""
     if species == 5:
-        # Imported here because that module builds on this one.
-        from counterpoint.generate_florid import florid_candidates
-
         return florid_candidates
     return _fourth_candidates if species == 4 else _candidates
 
@@ -286,8 +235,6 @@ def _suits(cantus: Voice, request: Request) -> bool:
     """Whether a new cantus firmus allows what the species should end with."""
     if request.species != 5:
         return True
-    from counterpoint.generate_florid import can_suspend
-
     return can_suspend(cantus, request)
 
 

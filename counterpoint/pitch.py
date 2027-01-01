@@ -1,11 +1,13 @@
 """Spelled pitches and the intervals between them."""
 
+import re
 from dataclasses import dataclass
 from functools import cache
 
 LETTERS = "CDEFGAB"
 SEMITONES = (0, 2, 4, 5, 7, 9, 11)
 ACCIDENTALS = {"": 0, "#": 1, "b": -1}
+SPELLING = re.compile(r"([A-G])([#b]?)(-?[0-9]+)")
 
 
 @dataclass(frozen=True)
@@ -34,9 +36,10 @@ class Pitch:
 
 def parse_pitch(text: str) -> Pitch:
     """Read scientific pitch notation such as Bb3."""
-    letter, accidental, octave = text[:1], text[1:-1], text[-1:]
-    if letter not in LETTERS or accidental not in ACCIDENTALS or not octave.isdigit():
+    found = SPELLING.fullmatch(text)
+    if not found:
         raise ValueError(f"not a pitch: {text!r}")
+    letter, accidental, octave = found.groups()
     return Pitch(int(octave) * 7 + LETTERS.index(letter), ACCIDENTALS[accidental])
 
 

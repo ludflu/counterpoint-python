@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from counterpoint.model import Exercise, Voice
+from counterpoint.pitch import Pitch
 
 TICKS_PER_QUARTER = 480
 DEFAULT_TEMPO = 120
@@ -64,12 +65,19 @@ def _spans(voice: Voice, whole: int) -> list[tuple[int, int, int]]:
     spans, now, joined = [], int(voice.rest * whole), False
     for note in voice.notes:
         end = now + int(note.duration * whole)
-        if joined and spans[-1][2] == note.pitch.midi:
-            spans[-1] = (spans[-1][0], end, note.pitch.midi)
+        if joined and spans[-1][2] == _key(note.pitch):
+            spans[-1] = (spans[-1][0], end, _key(note.pitch))
         else:
-            spans.append((now, end, note.pitch.midi))
+            spans.append((now, end, _key(note.pitch)))
         now, joined = end, note.tied
     return spans
+
+
+def _key(pitch: Pitch) -> int:
+    """The MIDI key for a pitch, if there is one."""
+    if not 0 <= pitch.midi <= 127:
+        raise ValueError(f"{pitch} is outside the range MIDI can play")
+    return pitch.midi
 
 
 def _voice_events(voice: Voice, channel: int, whole: int) -> list[Event]:

@@ -5,12 +5,8 @@ from random import Random
 
 import pytest
 
-from counterpoint.generate import (
-    Request,
-    _fourth_plans,
-    allowed,
-    generate_exercise,
-)
+from counterpoint.generate import _fourth_plans, generate_exercise
+from counterpoint.generate_common import Request, allowed
 from counterpoint.generate_florid import (
     cadence_suspended,
     can_suspend,

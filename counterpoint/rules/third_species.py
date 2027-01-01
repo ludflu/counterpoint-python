@@ -3,7 +3,7 @@
 from collections.abc import Iterator, Sequence
 
 from counterpoint.pitch import Pitch
-from counterpoint.rules.base import Rule, Scope
+from counterpoint.rules.base import line_rule, pair_rule, sonority_rule
 from counterpoint.rules.cantus import repeated
 from counterpoint.rules.first_species import (
     SHARED_RULES,
@@ -38,16 +38,12 @@ def stray_dissonance(line: MovingLine) -> Iterator[int]:
             yield i
 
 
-THIRD_SPECIES_LINE_RULES = (Rule("T9", "repeated note", Scope.LINE, repeated),)
+THIRD_SPECIES_LINE_RULES = (line_rule(("T9", "repeated note"), repeated),)
 THIRD_SPECIES_RULES = SHARED_RULES + (
-    Rule(
-        "T3", "dissonance on a first beat", Scope.SONORITY, on_line(dissonant_downbeat)
-    ),
-    Rule(
-        "T4",
-        "dissonance is neither a passing tone nor a cambiata",
-        Scope.SONORITY,
+    sonority_rule(("T3", "dissonance on a first beat"), on_line(dissonant_downbeat)),
+    sonority_rule(
+        ("T4", "dissonance is neither a passing tone nor a cambiata"),
         on_line(stray_dissonance),
     ),
-    Rule("T8", "unison on a first beat away from the ends", Scope.PAIR, inner_unison),
+    pair_rule(("T8", "unison on a first beat away from the ends"), inner_unison),
 )

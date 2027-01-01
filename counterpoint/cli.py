@@ -6,12 +6,8 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from counterpoint.generate import (
-    NoSolution,
-    Request,
-    generate_counterpoint,
-    generate_exercise,
-)
+from counterpoint.generate import generate_counterpoint, generate_exercise
+from counterpoint.generate_common import NoSolution, Request
 from counterpoint.generate_held import generate_held
 from counterpoint.generate_moving import Part, generate_moving
 from counterpoint.generate_three import Setting, generate_trio, new_cantus
@@ -43,7 +39,7 @@ def _instruments(text: str) -> Sequence[str]:
 
 def _add_sound(command: argparse.ArgumentParser) -> None:
     """The playback speed and instrument options."""
-    command.add_argument("--tempo", type=_tempo, default=DEFAULT_TEMPO)
+    command.add_argument("--tempo", type=_tempo, help=f"default {DEFAULT_TEMPO}")
     command.add_argument(
         "--instruments",
         type=_instruments,
@@ -70,7 +66,7 @@ def _add_texture(command: argparse.ArgumentParser) -> None:
 def _add_generate_options(command: argparse.ArgumentParser) -> None:
     """The options of the generate command."""
     modes = [mode.name.lower() for mode in Mode]
-    command.add_argument("--mode", choices=modes, default="dorian")
+    command.add_argument("--mode", choices=modes, help="default dorian")
     _add_texture(command)
     command.add_argument("--length", type=int, choices=range(8, 15))
     command.add_argument("--seed", type=int)
@@ -106,14 +102,23 @@ def _check_options(args: argparse.Namespace) -> None:
     if args.voices == 2 and (args.cantus_at or args.moving):
         raise ValueError("--cantus-at and --moving need --voices 3")
     if args.moving and args.species == 1:
-        raise ValueError("--moving needs --species 2 or 3")
+        raise ValueError("--moving needs --species 2 to 5")
     if args.moving and POSITIONS.index(args.moving) == _position(args):
         raise ValueError("the cantus firmus cannot be the moving voice")
     _check_limits(args)
+    _check_sound(args)
+
+
+def _check_sound(args: argparse.Namespace) -> None:
+    """Refuse playback options when nothing is played or saved as MIDI."""
+    if (args.tempo or args.instruments) and not (args.play or args.midi):
+        raise ValueError("--tempo and --instruments need --play or --midi")
 
 
 def _check_limits(args: argparse.Namespace) -> None:
-    """Refuse what the number of voices cannot have."""
+    """Refuse what the number of voices or a cantus file rules out."""
+    if args.cantus and (args.mode or args.length):
+        raise ValueError("the --cantus file sets the mode and length")
     if args.instruments and len(args.instruments) != args.voices:
         raise ValueError(f"--instruments needs {args.voices} names, top first")
 
@@ -169,7 +174,7 @@ def _make(args: argparse.Namespace, rng: random.Random) -> Exercise:
     _check_options(args)
     if args.cantus:
         return _from_file(args, rng)
-    mode = Mode[args.mode.upper()]
+    mode = Mode[(args.mode or "dorian").upper()]
     request = Request(mode, args.below, args.length, args.species)
     if args.voices == 3:
         return _new_trio(request, args, rng)
@@ -189,10 +194,11 @@ def _deliver(exercise: Exercise, args: argparse.Namespace) -> None:
     """Save and play as asked."""
     if args.out:
         args.out.write_text(format_exercise(exercise))
+    tempo = args.tempo or DEFAULT_TEMPO
     if args.midi:
-        args.midi.write_bytes(to_midi(exercise, args.tempo, args.instruments))
+        args.midi.write_bytes(to_midi(exercise, tempo, args.instruments))
     if args.play:
-        play(exercise, args.tempo, args.instruments)
+        play(exercise, tempo, args.instruments)
 
 
 def _check(args: argparse.Namespace) -> int:
@@ -204,7 +210,8 @@ def _check(args: argparse.Namespace) -> int:
 
 def _play(args: argparse.Namespace) -> int:
     """Run the play command."""
-    play(parse_exercise(args.file.read_text()), args.tempo, args.instruments)
+    exercise = parse_exercise(args.file.read_text())
+    play(exercise, args.tempo or DEFAULT_TEMPO, args.instruments)
     return 0
 
 

@@ -5,7 +5,8 @@ from dataclasses import dataclass
 from itertools import pairwise, product
 from random import Random
 
-from counterpoint.generate import NoSolution, Request, generate_cantus, naturals
+from counterpoint.generate import generate_cantus
+from counterpoint.generate_common import NoSolution, Request, naturals
 from counterpoint.model import Exercise, Mode, Voice, whole_notes
 from counterpoint.pitch import Pitch
 from counterpoint.preferences import score

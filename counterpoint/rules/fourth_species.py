@@ -3,7 +3,7 @@
 from collections.abc import Iterator
 
 from counterpoint.pitch import interval
-from counterpoint.rules.base import Rule, Scope
+from counterpoint.rules.base import line_rule, pair_rule, sonority_rule
 from counterpoint.rules.cantus import repeated
 from counterpoint.rules.first_species import (
     SHARED_RULES,
@@ -55,24 +55,18 @@ def upbeat_parallels(pair: VoicePair) -> Iterator[int]:
     return parallel_run(pair, tuple(not down for down in pair.downbeats))
 
 
-FOURTH_SPECIES_LINE_RULES = (Rule("F8", "repeated note", Scope.LINE, repeated),)
+FOURTH_SPECIES_LINE_RULES = (line_rule(("F8", "repeated note"), repeated),)
 FOURTH_SPECIES_RULES = SHARED_RULES + (
-    Rule("F2", "dissonance on an upbeat", Scope.SONORITY, on_line(dissonant_upbeat)),
-    Rule(
-        "F3",
-        "suspension does not step down",
-        Scope.SONORITY,
-        on_line(unresolved_suspension),
+    sonority_rule(("F2", "dissonance on an upbeat"), on_line(dissonant_upbeat)),
+    sonority_rule(
+        ("F3", "suspension does not step down"), on_line(unresolved_suspension)
     ),
-    Rule(
-        "F4",
-        "dissonance on a downbeat not tied",
-        Scope.SONORITY,
-        on_line(struck_dissonance),
+    sonority_rule(
+        ("F4", "dissonance on a downbeat not tied"), on_line(struck_dissonance)
     ),
-    Rule("F7", "unison on a downbeat away from the ends", Scope.PAIR, inner_unison),
+    pair_rule(("F7", "unison on a downbeat away from the ends"), inner_unison),
 )
 FOURTH_SPECIES_STYLE = (
-    Rule("C9", "four parallel thirds or sixths", Scope.PAIR, upbeat_parallels),
-    Rule("P14", "weak suspension", Scope.SONORITY, weak_suspension),
+    pair_rule(("C9", "four parallel thirds or sixths"), upbeat_parallels),
+    sonority_rule(("P14", "weak suspension"), weak_suspension),
 )

@@ -2,10 +2,10 @@
 
 import pytest
 
-from counterpoint.pitch import interval, parse_pitch
+from counterpoint.pitch import Interval, interval, parse_pitch
 
 
-def between(low: str, high: str):
+def between(low: str, high: str) -> Interval:
     """The interval between two named pitches."""
     return interval(parse_pitch(low), parse_pitch(high))
 
@@ -17,22 +17,22 @@ def test_pitch_text_round_trip(name: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "low, high, consonant, perfect",
+    "low, high, expected",
     [
-        ("C4", "C4", True, True),
-        ("C4", "G5", True, True),
-        ("C4", "E4", True, False),
-        ("C4", "A4", True, False),
-        ("C4", "F4", False, False),
-        ("B3", "F4", False, False),
-        ("C4", "C#4", False, False),
-        ("F4", "C#5", False, False),
+        ("C4", "C4", (True, True)),
+        ("C4", "G5", (True, True)),
+        ("C4", "E4", (True, False)),
+        ("C4", "A4", (True, False)),
+        ("C4", "F4", (False, False)),
+        ("B3", "F4", (False, False)),
+        ("C4", "C#4", (False, False)),
+        ("F4", "C#5", (False, False)),
     ],
 )
-def test_consonance(low: str, high: str, consonant: bool, perfect: bool) -> None:
+def test_consonance(low: str, high: str, expected: tuple[bool, bool]) -> None:
     """Spelling decides consonance, and compounds behave like simple ones."""
-    assert between(low, high).is_consonant is consonant
-    assert between(low, high).is_perfect is perfect
+    gap = between(low, high)
+    assert (gap.is_consonant, gap.is_perfect) == expected
 
 
 def test_direction_and_size() -> None:

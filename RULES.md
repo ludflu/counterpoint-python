@@ -221,7 +221,7 @@ These replace C2 to C6 and C9:
 | V4 | Similar motion into a 5th or octave is allowed only if the upper voice of that pair moves by step. | pair | Fux / Modern | 16 of 17 cases |
 | V5 | No two voices share a unison except on the first and last notes. | pair | Fux | never |
 | V6 | The lowest voice begins and ends on the final. A voice that rests first and enters below the others enters on the final. | sonority | Fux | 16 of 16 |
-| V7 | The first chord may contain the 3rd and 5th above the final. | sonority | Fux | 13 have a 3rd |
+| V7 | The first chord may contain the 3rd and 5th above the final. So may the chord in which a resting voice enters. | sonority | Fux | 13 have a 3rd |
 | V8 | The last chord may contain the 5th or a major 3rd, never a minor 3rd. The 3rd is raised where needed (an exception to M1). | sonority | Fux | 6 contain one |
 | V9 | One other voice makes the two-voice cadence (C4) with the cantus firmus. | pair | Fux | 16 of 16 |
 

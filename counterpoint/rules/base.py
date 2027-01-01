@@ -26,3 +26,22 @@ class Rule:
     scope: Scope
     check: Callable[..., Iterable[int]]
     prefix_safe: bool = True
+
+
+Spec = tuple[str, str]
+"""A rule's id and message."""
+
+
+def line_rule(spec: Spec, check: Callable, prefix_safe: bool = True) -> Rule:
+    """A rule about one melodic line."""
+    return Rule(*spec, Scope.LINE, check, prefix_safe)
+
+
+def pair_rule(spec: Spec, check: Callable, prefix_safe: bool = True) -> Rule:
+    """A rule about how two voices move."""
+    return Rule(*spec, Scope.PAIR, check, prefix_safe)
+
+
+def sonority_rule(spec: Spec, check: Callable, prefix_safe: bool = True) -> Rule:
+    """A rule about what sounds together."""
+    return Rule(*spec, Scope.SONORITY, check, prefix_safe)

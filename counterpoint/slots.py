@@ -68,11 +68,6 @@ class Timeline:
         """The measure of each moment, counted from 0."""
         return tuple(time // PER_MEASURE for time in self.times)
 
-    @cached_property
-    def downbeats(self) -> Sequence[bool]:
-        """Whether each moment opens a measure."""
-        return tuple(time % PER_MEASURE == 0 for time in self.times)
-
 
 def _sounding(onsets: Sequence[int], time: int) -> int | None:
     """Which note of a voice is sounding, if it has entered."""

@@ -3,7 +3,7 @@
 from collections.abc import Iterator, Sequence
 
 from counterpoint.pitch import Pitch
-from counterpoint.rules.base import Rule, Scope
+from counterpoint.rules.base import line_rule, pair_rule, sonority_rule
 from counterpoint.rules.cantus import repeated
 from counterpoint.rules.first_species import (
     SHARED_RULES,
@@ -33,14 +33,11 @@ def unprepared_upbeat(line: MovingLine) -> Iterator[int]:
             yield i
 
 
-SECOND_SPECIES_LINE_RULES = (Rule("S9", "repeated note", Scope.LINE, repeated),)
+SECOND_SPECIES_LINE_RULES = (line_rule(("S9", "repeated note"), repeated),)
 SECOND_SPECIES_RULES = SHARED_RULES + (
-    Rule("S3", "dissonance on a downbeat", Scope.SONORITY, on_line(dissonant_downbeat)),
-    Rule(
-        "S4",
-        "dissonant upbeat is not a passing tone",
-        Scope.SONORITY,
-        on_line(unprepared_upbeat),
+    sonority_rule(("S3", "dissonance on a downbeat"), on_line(dissonant_downbeat)),
+    sonority_rule(
+        ("S4", "dissonant upbeat is not a passing tone"), on_line(unprepared_upbeat)
     ),
-    Rule("S8", "unison on a downbeat away from the ends", Scope.PAIR, inner_unison),
+    pair_rule(("S8", "unison on a downbeat away from the ends"), inner_unison),
 )
