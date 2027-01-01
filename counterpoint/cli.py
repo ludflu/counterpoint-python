@@ -39,7 +39,7 @@ def _instruments(text: str) -> Sequence[str]:
 
 def _add_sound(command: argparse.ArgumentParser) -> None:
     """The playback speed and instrument options."""
-    command.add_argument("--tempo", type=_tempo, default=DEFAULT_TEMPO)
+    command.add_argument("--tempo", type=_tempo, help=f"default {DEFAULT_TEMPO}")
     command.add_argument(
         "--instruments",
         type=_instruments,
@@ -106,6 +106,13 @@ def _check_options(args: argparse.Namespace) -> None:
     if args.moving and POSITIONS.index(args.moving) == _position(args):
         raise ValueError("the cantus firmus cannot be the moving voice")
     _check_limits(args)
+    _check_sound(args)
+
+
+def _check_sound(args: argparse.Namespace) -> None:
+    """Refuse playback options when nothing is played or saved as MIDI."""
+    if (args.tempo or args.instruments) and not (args.play or args.midi):
+        raise ValueError("--tempo and --instruments need --play or --midi")
 
 
 def _check_limits(args: argparse.Namespace) -> None:
@@ -187,10 +194,11 @@ def _deliver(exercise: Exercise, args: argparse.Namespace) -> None:
     """Save and play as asked."""
     if args.out:
         args.out.write_text(format_exercise(exercise))
+    tempo = args.tempo or DEFAULT_TEMPO
     if args.midi:
-        args.midi.write_bytes(to_midi(exercise, args.tempo, args.instruments))
+        args.midi.write_bytes(to_midi(exercise, tempo, args.instruments))
     if args.play:
-        play(exercise, args.tempo, args.instruments)
+        play(exercise, tempo, args.instruments)
 
 
 def _check(args: argparse.Namespace) -> int:
@@ -202,7 +210,8 @@ def _check(args: argparse.Namespace) -> int:
 
 def _play(args: argparse.Namespace) -> int:
     """Run the play command."""
-    play(parse_exercise(args.file.read_text()), args.tempo, args.instruments)
+    exercise = parse_exercise(args.file.read_text())
+    play(exercise, args.tempo or DEFAULT_TEMPO, args.instruments)
     return 0
 
 

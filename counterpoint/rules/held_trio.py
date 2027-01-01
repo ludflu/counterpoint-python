@@ -4,6 +4,7 @@ The two-voice functions judge the moving voice, told where it clashes with the
 chord around it instead of with one other voice.
 """
 
+from bisect import bisect_right
 from collections.abc import Callable, Iterator, Sequence
 
 from counterpoint.pitch import Pitch
@@ -89,10 +90,15 @@ def crowded_resolution(moving: Moving) -> Iterator[int]:
                 yield moving.notes[n].at
 
 
+def _sounds_held(moving: Moving, i: int) -> bool:
+    """Whether the moving voice's note at a moment was held, however long ago."""
+    n = bisect_right(moving.notes, i, key=lambda note: note.at) - 1
+    return n >= 0 and moving.notes[n].held
+
+
 def _struck(moving: Moving, i: int) -> list[Pitch]:
     """The notes of a chord that were not held into it."""
-    n = moving.starting.get(i)
-    held = n is not None and moving.notes[n].held
+    held = _sounds_held(moving, i)
     chord = moving.columns[i]
     return [p for j, p in enumerate(chord) if not (held and j == moving.mover)]
 

@@ -118,3 +118,12 @@ def test_moving_message_names_every_species_allowed(
     """Species 4 and 5 may move too."""
     assert main(["generate", "--voices", "3", "--moving", "top"]) == 2
     assert "2 to 5" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("option", [["--tempo", "90"], ["--instruments", "oboe,cello"]])
+def test_sound_options_without_any_sound_are_refused(
+    option: list[str], capsys: pytest.CaptureFixture
+) -> None:
+    """They used to be ignored in silence."""
+    assert main(["generate", "--seed", "1", *option]) == 2
+    assert "--play or --midi" in capsys.readouterr().err

@@ -42,6 +42,6 @@ def test_seed_still_gives_the_same_exercise(
     """Compare with the saved output, or save it when asked to."""
     assert main(["generate", *CASES[name].split()]) == 0
     made, saved = capsys.readouterr().out, GOLDEN / f"{name}.txt"
-    if os.environ.get("UPDATE_GOLDEN"):
+    if os.environ.get("UPDATE_GOLDEN") == "1":
         saved.write_text(made)
     assert made == saved.read_text()
