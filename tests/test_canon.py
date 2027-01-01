@@ -27,6 +27,8 @@ EXCEPTIONS |= {
     "species2_gap_128_f": {"M7"},
     "species3_gap_132_d": {"W3"},
 }
+# Florid: a quarter-note neighbour tone.
+EXCEPTIONS |= {"species5_gap_086b_g": {"L6"}}
 SOLUTIONS = sorted(FUX.glob("species*.txt"))
 
 
@@ -137,6 +139,14 @@ BROKEN = [
     ("F4", "073", 0, {9: "E4"}),
     ("F7", "073", 0, {0: "F4", 1: "F4"}),
     ("F8", "073", 0, {8: "A4"}),
+    # Florid. A tied pair is changed together.
+    ("L4", "082", 0, {5: "F4"}),
+    ("L5", "082", 0, {29: "E5"}),
+    ("L6", "082", 0, {3: "G4"}),
+    ("L7", "082", 0, {22: "A4"}),
+    ("L8", "082", 0, {11: "E4", 12: "E4"}),
+    ("L10", "082", 0, {0: "F4", 1: "F4"}),
+    ("L11", "082", 0, {3: "D4"}),
     ("CF2", "005", 1, {0: "E4"}),
     ("CF3", "005", 1, {9: "C4"}),
     ("CF4", "005", 1, {2: "F4"}),
@@ -172,13 +182,14 @@ def test_truncated_cantus_breaks_cf1() -> None:
 
 
 def test_every_rule_has_a_breaking_case() -> None:
-    """No rule goes untested. C1, S1, T1, F1 and CF1 are tested apart."""
+    """No rule goes untested. C1, S1, T1, F1, L1, L3 and CF1 are tested apart."""
     rules = {"M1", "M2", "M3", "M7", "C2", "C3", "C4", "C5", "C6", "C9"}
     rules |= {"CF2", "CF3", "CF4", "CF5", "S3", "S4", "S8", "S9"}
     rules |= {"T3", "T4", "T8", "T9"}
     rules |= {f"V{i}" for i in range(1, 10)}
     rules |= {"W2", "W3", "W6", "W7"}
     rules |= {"F2", "F3", "F4", "F7", "F8"}
+    rules |= {"L4", "L5", "L6", "L7", "L8", "L10", "L11"}
     assert rules == {rule for rule, *_ in BROKEN}
 
 
@@ -204,6 +215,24 @@ def test_wrong_fourth_species_rhythm_breaks_f1(changes: dict, dropped: int) -> N
     part = replace(original.voices[0], notes=original.voices[0].notes[dropped:])
     found = validate(replace(original, voices=(part, original.cantus)))
     assert "F1" in {v.rule for v in found}
+
+
+@pytest.mark.parametrize(
+    "rule, opening",
+    [
+        ("L1", "R:h A4:h~ A4:h D4:h~ D4:w"),
+        ("L1", "R:q A4:q A4:h~ A4:h D4:h"),
+        ("L1", "R:h A4:h~ A4:e B4:e A4:q D4:h"),
+        ("L3", "R:h A4:h~ A4:q D4:q~ D4:h"),
+        ("L3", "R:h A4:h~ B4:h D4:h"),
+    ],
+    ids=["whole", "rest", "eighths on beat 1", "tied quarter", "two pitches"],
+)
+def test_wrong_florid_rhythm(rule: str, opening: str) -> None:
+    """L1, L2 and L3."""
+    voices = f"counterpoint: {opening} D5:w\ncantus: D4:w E4:w D4:w"
+    text = f"mode: dorian\nspecies: 5\n{voices}"
+    assert rule in {v.rule for v in validate(parse_exercise(text))}
 
 
 # Former rules, now preferences: (id, {note position: new pitch}) on figure 5.

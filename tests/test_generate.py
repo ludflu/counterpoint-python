@@ -1,19 +1,28 @@
 """Generated exercises must satisfy the validator."""
 
+from fractions import Fraction
 from random import Random
 
 import pytest
 
 from counterpoint.generate import (
     Request,
-    _allowed,
     _fourth_plans,
+    allowed,
     generate_exercise,
 )
+from counterpoint.generate_florid import (
+    cadence_suspended,
+    can_suspend,
+    florid_voice,
+    random_rhythm,
+)
 from counterpoint.model import Mode
+from counterpoint.pitch import parse_pitch
 from counterpoint.rules.first_species import dissonance
+from counterpoint.rules.florid_rhythm import bad_bars, bad_ties
 from counterpoint.slots import pair_of
-from counterpoint.textfile import format_exercise, parse_exercise
+from counterpoint.textfile import format_exercise, parse_exercise, parse_voice
 from counterpoint.validate import style_faults, validate
 
 
@@ -96,5 +105,39 @@ def test_only_the_excused_preference_is_let_through() -> None:
     """A crossed line passes only when crossing is excused."""
     text = "mode: dorian\ncounterpoint: D4:w C4:w D4:w\ncantus: D4:w E4:w D4:w"
     crossed = parse_exercise(text)
-    assert not _allowed(crossed, True)
-    assert _allowed(crossed, True, "C8")
+    assert not allowed(crossed, True)
+    assert allowed(crossed, True, "C8")
+
+
+@pytest.mark.parametrize("below", [False, True])
+@pytest.mark.parametrize("mode", Mode)
+def test_florid_is_valid_and_ends_suspended(mode: Mode, below: bool) -> None:
+    """Every mode works, mixes note values and ends with P16's suspension."""
+    made = generate_exercise(Request(mode, below, species=5), Random(2))
+    assert validate(made) == ()
+    assert style_faults(made) == ()
+    assert cadence_suspended(made, len(made.cantus.notes))
+    notes = made.voices[made.counterpoint_indexes[0]].notes
+    assert {Fraction(1, 2), Fraction(1, 4)} <= {note.duration for note in notes}
+    assert parse_exercise(format_exercise(made)) == made
+
+
+@pytest.mark.parametrize("cantus, possible", [("F4 E4 D4", True), ("A3 E4 D4", False)])
+def test_can_suspend(cantus: str, possible: bool) -> None:
+    """The held D must first be consonant: it is over F, not over A."""
+    assert can_suspend(parse_voice(_wholes(cantus)), Request(species=5)) is possible
+
+
+def _wholes(names: str) -> str:
+    """Whole notes in the text format."""
+    return " ".join(f"{name}:w" for name in names.split())
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_random_rhythms_are_legal(seed: int) -> None:
+    """A planned rhythm satisfies L1 to L3, P17 and P18."""
+    rhythm = random_rhythm(10, Random(seed))
+    voice = florid_voice(tuple(parse_pitch("A4") for _ in rhythm), rhythm)
+    assert not list(bad_bars(voice, 10))
+    assert not list(bad_ties(voice, 10))
+    assert sum(slot.length == 1 for slot in rhythm) <= 4

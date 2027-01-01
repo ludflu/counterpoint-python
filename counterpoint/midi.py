@@ -39,7 +39,7 @@ def _variable_length(value: int) -> bytes:
 
 
 def _whole_note_ticks(exercise: Exercise) -> int:
-    """A written whole note sounds as a quarter, or a half in species 3 and 4."""
+    """A written whole note sounds as a quarter, or a half from third species on."""
     fastest = max(voice.species for voice in exercise.voices)
     return TICKS_PER_QUARTER * (2 if fastest >= 3 else 1)
 

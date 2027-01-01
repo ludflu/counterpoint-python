@@ -97,7 +97,7 @@ def _part(line: Line, species: int, finished: bool = True) -> Voice:
     return Voice(tuple(notes), rest, species)
 
 
-def _assemble(cantus: Voice, part: Voice, request: Request) -> Exercise:
+def assemble(cantus: Voice, part: Voice, request: Request) -> Exercise:
     """Put the counterpoint above or below the cantus firmus."""
     measures = int(part.onsets[-1]) + 1
     shortened = Voice(cantus.notes[:measures])
@@ -119,7 +119,7 @@ def _sharpened(options: tuple[Pitch, ...], letter: str | None) -> tuple[Pitch, .
     return options + tuple(Pitch(p.step, 1) for p in options if p.letter == letter)
 
 
-def _domains(
+def domains_for(
     cantus: Voice, request: Request, size: int
 ) -> tuple[tuple[Pitch, ...], ...]:
     """Candidate pitches for each note of the counterpoint."""
@@ -134,7 +134,7 @@ def _domains(
     return tuple(domains)
 
 
-def _allowed(exercise: Exercise, partial: bool, excused: str = "") -> bool:
+def allowed(exercise: Exercise, partial: bool, excused: str = "") -> bool:
     """Whether the counterpoint breaks no rule and no avoided preference."""
     mine = exercise.counterpoint_indexes[0]
     if any(mine in v.voices for v in validate(exercise, partial)):
@@ -145,15 +145,15 @@ def _allowed(exercise: Exercise, partial: bool, excused: str = "") -> bool:
 
 def _counterpoint_problem(cantus: Voice, request: Request) -> Problem:
     """The search for a counterpoint to a given cantus firmus."""
-    domains = _domains(cantus, request, _size(cantus, request.species))
+    domains = domains_for(cantus, request, _size(cantus, request.species))
 
-    def allowed(line: Line, partial: bool) -> bool:
+    def judge(line: Line, partial: bool) -> bool:
         """Judge an opening or a finished line."""
         part = _part(line, request.species, len(line) == len(domains))
-        return _allowed(_assemble(cantus, part, request), partial)
+        return allowed(assemble(cantus, part, request), partial)
 
     return Problem(
-        domains, lambda line: allowed(line, True), lambda line: allowed(line, False)
+        domains, lambda line: judge(line, True), lambda line: judge(line, False)
     )
 
 
@@ -165,7 +165,7 @@ def _candidates(cantus: Voice, request: Request, rng: Random) -> list[Exercise]:
     for _ in range(ATTEMPTS):
         if line := solve(problem, rng):
             part = _part(line, request.species)
-            found.append(_assemble(cantus, part, request))
+            found.append(assemble(cantus, part, request))
         if len(found) == wanted:
             break
     return found
@@ -215,20 +215,20 @@ def _tied_allowed(cantus: Voice, request: Request, ties: Ties):
     """The judge of a fourth species line, as openings or finished."""
     excused = "C8" if ties.crossing else ""
 
-    def allowed(line: Line, partial: bool) -> bool:
+    def judge(line: Line, partial: bool) -> bool:
         """Judge an opening or a finished line."""
-        made = _assemble(cantus, _suspended(line, ties), request)
-        return _allowed(made, partial, excused)
+        made = assemble(cantus, _suspended(line, ties), request)
+        return allowed(made, partial, excused)
 
-    return allowed
+    return judge
 
 
 def _tied_problem(cantus: Voice, request: Request, ties: Ties) -> Problem:
     """The search for a fourth species line with the given ties."""
-    allowed = _tied_allowed(cantus, request, ties)
-    domains = _domains(cantus, request, ties.measures + len(ties.broken))
+    judge = _tied_allowed(cantus, request, ties)
+    domains = domains_for(cantus, request, ties.measures + len(ties.broken))
     return Problem(
-        domains, lambda line: allowed(line, True), lambda line: allowed(line, False)
+        domains, lambda line: judge(line, True), lambda line: judge(line, False)
     )
 
 
@@ -240,7 +240,7 @@ def _tied_solutions(
     problem, found = _tied_problem(cantus, request, ties), []
     for tried in range(attempts):
         if line := solve(problem, rng):
-            found.append(_assemble(cantus, _suspended(line, ties), request))
+            found.append(assemble(cantus, _suspended(line, ties), request))
         if len(found) == CANDIDATES or (tried == GIVE_UP and not found):
             break
     return found
@@ -265,18 +265,38 @@ def _fourth_candidates(cantus: Voice, request: Request, rng: Random) -> list:
     return []
 
 
+def _maker(species: int):
+    """The search that writes a species."""
+    if species == 5:
+        # Imported here because that module builds on this one.
+        from counterpoint.generate_florid import florid_candidates
+
+        return florid_candidates
+    return _fourth_candidates if species == 4 else _candidates
+
+
 def generate_counterpoint(cantus: Voice, request: Request, rng: Random) -> Exercise:
     """The best of several counterpoints to a cantus firmus."""
-    make = _fourth_candidates if request.species == 4 else _candidates
-    if found := make(cantus, request, rng):
+    if found := _maker(request.species)(cantus, request, rng):
         return max(found, key=score)
     raise NoSolution("no counterpoint found for this cantus firmus")
 
 
+def _suits(cantus: Voice, request: Request) -> bool:
+    """Whether a new cantus firmus allows what the species should end with."""
+    if request.species != 5:
+        return True
+    from counterpoint.generate_florid import can_suspend
+
+    return can_suspend(cantus, request)
+
+
 def generate_exercise(request: Request, rng: Random) -> Exercise:
     """A new cantus firmus with a counterpoint, retrying barren cantus firmi."""
-    for _ in range(10):
+    for _ in range(20):
         cantus = generate_cantus(request, rng)
+        if not _suits(cantus, request):
+            continue
         try:
             return generate_counterpoint(cantus, request, rng)
         except NoSolution:

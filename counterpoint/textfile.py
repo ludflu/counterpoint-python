@@ -49,9 +49,9 @@ def _species(fields: list[tuple[str, str]], count: int) -> list[int]:
     values = [value for name, value in fields if name == "species"] or ["1"]
     words = values[0].split()
     words = words * count if len(words) == 1 else words
-    known = set(values[0].split()) <= {"1", "2", "3", "4"}
+    known = set(values[0].split()) <= {"1", "2", "3", "4", "5"}
     if len(values) != 1 or len(words) != count or not known:
-        raise ValueError("'species:' takes 1, 2, 3 or 4, one for each counterpoint")
+        raise ValueError("'species:' takes 1 to 5, one for each counterpoint")
     return [int(word) for word in words]
 
 

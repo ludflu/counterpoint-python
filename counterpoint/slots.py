@@ -1,10 +1,10 @@
 """Line up two voices: what sounds at each note of a counterpoint."""
 
 from bisect import bisect_right
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cached_property, lru_cache
 
-from counterpoint.model import Exercise
+from counterpoint.model import Exercise, Voice
 from counterpoint.rules.first_species import Pair
 
 
@@ -18,7 +18,16 @@ def pair_of(exercise: Exercise, other: int) -> tuple[Pair, tuple[int, int]]:
     lines = (held, voice.pitches) if cantus_is_upper else (voice.pitches, held)
     downbeats = tuple(onset.denominator == 1 for onset in voice.onsets)
     tied = (False, *(note.tied for note in voice.notes[:-1]))
-    return Pair(*lines, cantus_is_upper, measures, downbeats, tied), (upper, lower)
+    pair = Pair(*lines, cantus_is_upper, measures, downbeats, tied)
+    return replace(pair, rhythm=_places(voice)), (upper, lower)
+
+
+def _places(voice: Voice) -> tuple[tuple[int, int], ...]:
+    """Where each note starts in its measure, and how long it is."""
+    return tuple(
+        (tick % PER_MEASURE, int(note.duration * PER_MEASURE))
+        for tick, note in zip(voice.ticks, voice.notes)
+    )
 
 
 # Onsets are counted in eighths, the shortest note, so that they are integers.

@@ -101,7 +101,7 @@ def test_second_species_text_and_midi() -> None:
     assert b"\x81\x70" + bytes([0x90, 69, 80]) in to_midi(parsed)
 
 
-@pytest.mark.parametrize("line", ["species: 5", "counterpoint: R:x A4:h"])
+@pytest.mark.parametrize("line", ["species: 6", "counterpoint: R:x A4:h"])
 def test_bad_species_or_rest_is_rejected(line: str) -> None:
     """Unsupported input raises."""
     with pytest.raises(ValueError):

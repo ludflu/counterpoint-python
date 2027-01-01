@@ -92,6 +92,15 @@ The consonance that sounds a note before it is held into a suspension.
 **Resolution**:
 The consonance a suspension steps down to.
 
+**Decoration**:
+Notes placed between a suspension and its resolution.
+
+**Anticipation**:
+A note sounded briefly just before it is struck again to be held.
+
+**Neighbour tone**:
+A note reached by step and left by step back to where it came from.
+
 ## Judging
 
 **Violation**:

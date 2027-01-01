@@ -1,0 +1,5 @@
+# Fux, Gradus ad Parnassum, Fig. 88a
+mode: ionian
+species: 5
+counterpoint: R:h C5:h~ C5:h B4:h A4:q B4:q C5:q D5:q E5:h D5:q C5:q B4:q A4:q G4:h A4:h D5:h~ D5:q G4:q C5:h~ C5:h B4:h C5:w
+cantus: C4:w D4:w F4:w E4:w G4:w F4:w E4:w D4:w C4:w

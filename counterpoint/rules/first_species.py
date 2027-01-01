@@ -18,6 +18,8 @@ class Pair:
     measures: tuple[int, ...]
     downbeats: tuple[bool, ...]
     held: tuple[bool, ...] = ()
+    # (eighth of the measure, length in eighths) of each counterpoint note.
+    rhythm: tuple[tuple[int, int], ...] = ()
 
 
 def vertical(pair: Pair) -> list:

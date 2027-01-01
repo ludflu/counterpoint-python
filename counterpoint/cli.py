@@ -58,7 +58,7 @@ def _add_playback(command: argparse.ArgumentParser) -> None:
 
 def _add_texture(command: argparse.ArgumentParser) -> None:
     """How many voices there are, how they move and where they sit."""
-    command.add_argument("--species", type=int, choices=(1, 2, 3, 4), default=1)
+    command.add_argument("--species", type=int, choices=(1, 2, 3, 4, 5), default=1)
     command.add_argument("--below", action="store_true")
     command.add_argument("--voices", type=int, choices=(2, 3), default=2)
     command.add_argument("--cantus-at", choices=POSITIONS, help="with 3 voices")
@@ -112,8 +112,8 @@ def _check_options(args: argparse.Namespace) -> None:
 
 def _check_limits(args: argparse.Namespace) -> None:
     """Refuse what the number of voices cannot have."""
-    if args.voices == 3 and args.species == 4:
-        raise ValueError("fourth species is for 2 voices so far")
+    if args.voices == 3 and args.species > 3:
+        raise ValueError("fourth and fifth species are for 2 voices so far")
     if args.instruments and len(args.instruments) != args.voices:
         raise ValueError(f"--instruments needs {args.voices} names, top first")
 

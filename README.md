@@ -1,6 +1,6 @@
 # counterpoint
 
-Generate, check and play first to fourth species counterpoint. The rules are in `RULES.md`.
+Generate, check and play first to fifth (florid) species counterpoint. The rules are in `RULES.md`.
 
 ```sh
 uv run python main.py generate --play                   # Dorian, counterpoint above
@@ -8,6 +8,7 @@ uv run python main.py generate --mode phrygian --below  # other modes and placem
 uv run python main.py generate --species 2 --play       # two notes against one
 uv run python main.py generate --species 3 --play       # four notes against one
 uv run python main.py generate --species 4 --play       # tied across the barline
+uv run python main.py generate --species 5 --play       # florid: all of them mixed
 uv run python main.py generate --species 3 --play --tempo 90
 uv run python main.py generate --voices 3 --play        # three voices, first species
 uv run python main.py generate --voices 3 --cantus-at middle --play
@@ -34,7 +35,7 @@ cantus: D4:w F4:w E4:w D4:w G4:w F4:w A4:w G4:w F4:w E4:w D4:w
 ```
 
 Playback is on piano and needs `timidity`. Each written whole note sounds as a
-quarter note at 120 bpm, except in third and fourth species, where it sounds as a
+quarter note at 120 bpm, except from third species on, where it sounds as a
 half note.
 `--tempo` changes the speed.
 

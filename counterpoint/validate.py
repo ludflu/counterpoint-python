@@ -12,6 +12,8 @@ from counterpoint.rules.first_species import (
     HARMONY_STYLE,
     PARALLELS_RULE,
 )
+from counterpoint.rules.florid import FLORID_LINE_RULES, FLORID_RULES
+from counterpoint.rules.florid_rhythm import bad_bars, bad_ties
 from counterpoint.rules.fourth_species import (
     FOURTH_SPECIES_LINE_RULES,
     FOURTH_SPECIES_RULES,
@@ -46,22 +48,25 @@ RULES = RuleSet(
         2: MELODY_RULES + SECOND_SPECIES_LINE_RULES,
         3: MELODY_RULES + THIRD_SPECIES_LINE_RULES,
         4: MELODY_RULES + FOURTH_SPECIES_LINE_RULES,
+        5: MELODY_RULES + FLORID_LINE_RULES,
     },
     {
         1: HARMONY_RULES,
         2: SECOND_SPECIES_RULES,
         3: THIRD_SPECIES_RULES,
         4: FOURTH_SPECIES_RULES,
+        5: FLORID_RULES,
     },
 )
 STYLE = RuleSet(
     MELODY_STYLE,
-    {species: MELODY_STYLE for species in (1, 2, 3, 4)},
+    {species: MELODY_STYLE for species in (1, 2, 3, 4, 5)},
     {
         1: HARMONY_STYLE,
         2: HARMONY_STYLE + (PARALLELS_RULE,),
         3: HARMONY_STYLE + (PARALLELS_RULE,),
         4: HARMONY_STYLE + FOURTH_SPECIES_STYLE,
+        5: HARMONY_STYLE,
     },
 )
 
@@ -141,18 +146,29 @@ def _rhythm_rule(exercise: Exercise, species: int) -> str:
     return {1: "C1", 2: "S1", 3: "T1", 4: "F1"}[species]
 
 
+def _rhythm_faults(exercise: Exercise, index: int) -> Iterator[tuple[str, int]]:
+    """(rule, measure from 0) for each way a finished rhythm is wrong."""
+    length = len(exercise.cantus.notes)
+    voice = exercise.voices[index]
+    trio = len(exercise.voices) == 3
+    if voice.species == 5:
+        yield from (("L1", m) for m in bad_bars(voice, length))
+        yield from (("L3", m) for m in bad_ties(voice, length))
+    elif not _fits(voice, length, voice.species == (2 if trio else 4)):
+        yield _rhythm_rule(exercise, voice.species), 0
+
+
 def _misaligned(exercise: Exercise, prefix_only: bool) -> Iterator[Violation]:
     """The rhythm of each counterpoint."""
     length = len(exercise.cantus.notes)
     for index in exercise.counterpoint_indexes:
         voice = exercise.voices[index]
-        trio = len(exercise.voices) == 3
-        suspends = voice.species == (2 if trio else 4)
-        partial = prefix_only and _partial_fit(voice, length)
-        if not (partial if prefix_only else _fits(voice, length, suspends)):
-            rule = _rhythm_rule(exercise, voice.species)
-            message = f"rhythm is not that of species {voice.species}"
-            yield Violation(rule, 1, (index, exercise.cantus_index), message)
+        if prefix_only and _partial_fit(voice, length):
+            continue
+        message = f"rhythm is not that of species {voice.species}"
+        for rule, measure in _rhythm_faults(exercise, index):
+            voices = (index, exercise.cantus_index)
+            yield Violation(rule, measure + 1, voices, message)
 
 
 def _applicable(rules: RuleSet, prefix_only: bool) -> RuleSet:

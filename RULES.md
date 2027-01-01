@@ -1,6 +1,6 @@
 # Rules
 
-**Status: first and second species approved and built. Third species approved and built. Fourth species (two voices) approved and built. Three voices in first species approved and built; second and third approved and built. P8 is still unreviewed.**
+**Status: first and second species approved and built. Third species approved and built. Fourth species (two voices) approved and built. Fifth species (two voices) approved and built. Three voices in first species approved and built; second and third approved and built. P8 is still unreviewed.**
 
 Source column:
 
@@ -163,6 +163,46 @@ and breaks a tie only when crossing does not help either.
 Playback: a written whole note sounds as a half note, as in third species, so
 that each suspension and its resolution can be heard.
 
+## Fifth species (florid)
+
+The first four species mixed freely in one line, two voices. Rules carry over from
+first species unless changed here. "Beat 1" to "beat 4" are the four quarters of
+a measure. The Fux column counts his 12 two-voice florid solutions, measured
+before these rules were written. All validate except Fig. 86b.
+
+| ID | Rule | Scope | Source | Fux |
+|----|------|-------|--------|-----|
+| L1 | A half rest and a half note, then each measure is one of: two halves; two quarters and a half; a half and two quarters; four quarters. The last note is a whole note. Replaces C1. | line | Fux / Modern | 12 of 12 |
+| L2 | The quarter on beat 2 or 4 may be split into two eighths. | line | Fux | 12 splits |
+| L3 | Only a half note on beat 3 may be tied over the barline, to a half or a quarter. | line | Fux | 69 ties, all so |
+| L4 | Beat 1 is consonant unless it is a suspension. | sonority | Fux | all 39 dissonances on beat 1 are suspensions |
+| L5 | A suspension steps down to a consonance. It may first leap down to a consonance on beat 2, if the step below it then arrives on beat 3. | sonority | Fux | 39 of 39 |
+| L6 | A dissonant quarter off beat 1 is a passing tone, or a nota cambiata from beat 2. | sonority | Fux | all but 1 |
+| L7 | Eighths are reached, joined and left by step. A dissonant eighth passes, or is a lower neighbour. | sonority | Fux | always |
+| L8 | A half note struck on beat 3 is consonant. | sonority | Fux | always |
+| L9 | C3 applies to the first note, C4 to the last note before the final, and C5 between any two consecutive notes. | pair | Fux | 12 of 12 |
+| L10 | A unison may fall off beat 1, but not on an inner beat 1. Replaces C6. | pair | Fux | 0 on beat 1 |
+| L11 | No repeated notes, except that a quarter may be struck again as a tied half on beat 3. | line | Fux | 3 times |
+| L12 | The range is no more than a 12th (M7). | line | Choice | up to a 10th |
+
+| ID | Preference | Fux |
+|----|------------|-----|
+| P16 | The next-to-last measure is two halves with a 7-6 suspension above the cantus firmus, or a 2-3 below. | 12 of 12 |
+| P17 | No measure rhythm three times running. | he does it in 2 |
+| P18 | No more than two split beats in a line. | about 1 per solution |
+| P19 | The first half note is tied over. | 10 of 12 |
+| P10 | Avoid the same perfect consonance on successive first beats. | he has 2 |
+
+M4, M5, M6, C7 and C8 stay preferences that the generator never breaks. It
+always writes P16 where the cantus firmus allows: the held note must first be
+consonant with the third-from-last cantus note. A new cantus firmus that does not
+allow it is replaced.
+
+Left out on purpose: **dotted notes**, and the **quarter-note neighbour tone**
+(Fux uses one, in Fig. 86b, as in third species).
+
+Playback: a written whole note sounds as a half note.
+
 ## Three voices, first species
 
 Three voices in whole notes, with the cantus firmus on top, in the middle or at
@@ -240,3 +280,4 @@ and neighbour tones.
 | 126 | V4 | Three voices, one moving: a leap into a perfect consonance. |
 | 128 | M7 | Three voices, one moving: a range of an 11th. |
 | 132 | W3 | Three voices, one moving: a neighbour tone. |
+| 86b | L6 | Florid: a quarter-note neighbour tone. |

@@ -1,4 +1,4 @@
-"""Preferences P1 to P15: how good a valid exercise is. Higher is better."""
+"""Preferences P1 to P19: how good a valid exercise is. Higher is better."""
 
 from dataclasses import replace
 from itertools import combinations, pairwise
@@ -102,8 +102,20 @@ def _suspension_score(pair: Pair) -> float:
     return 3 * _share(downs[:-1]) + downs[-2] - 2 * _repeated_perfects(upbeats)
 
 
+def _florid_score(pair: Pair) -> float:
+    """More suspensions, and P10."""
+    clashes = [
+        not gap.is_consonant
+        for gap, down in zip(vertical(pair), pair.downbeats)
+        if down
+    ]
+    return 3 * _share(clashes) - 2 * _repeated_perfects(pair)
+
+
 def _species_score(pair: Pair, species: int) -> float:
     """P9 to P15, which apply to moving counterpoint."""
+    if species == 5:
+        return _florid_score(pair)
     if species in (1, 4):
         return _suspension_score(pair) if species == 4 else 0.0
     cadence = _cadence_fifth(pair) if species == 2 else _cadence_run(pair)
