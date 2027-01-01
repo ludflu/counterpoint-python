@@ -18,7 +18,7 @@ from counterpoint.rules.second_species import dissonant_downbeat, is_passing
 CAMBIATA = ((1, -1), (2, -1), (1, 1))
 
 
-def _follows_cambiata(line: tuple[Pitch, ...], i: int) -> bool:
+def follows_cambiata(line: tuple[Pitch, ...], i: int) -> bool:
     """Whether the moves around a note match as much of T5 as exists so far."""
     found = [(m.number, m.direction) for m in moves(line[i - 1 : i + 3])]
     return tuple(found) == CAMBIATA[: len(found)]
@@ -29,7 +29,7 @@ def _excused(pair: Pair, line: tuple[Pitch, ...], i: int) -> bool:
     if i == len(line) - 1 or is_passing(line, i):
         return True
     second_beat = i > 0 and pair.downbeats[i - 1]
-    return second_beat and _follows_cambiata(line, i)
+    return second_beat and follows_cambiata(line, i)
 
 
 def stray_dissonance(pair: Pair) -> Iterator[int]:

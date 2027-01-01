@@ -1,5 +1,9 @@
 """Line up two voices: what sounds at each note of a counterpoint."""
 
+from bisect import bisect_right
+from dataclasses import dataclass
+from functools import cached_property, lru_cache
+
 from counterpoint.model import Exercise
 from counterpoint.rules.first_species import Pair
 
@@ -14,3 +18,55 @@ def pair_of(exercise: Exercise, other: int) -> tuple[Pair, tuple[int, int]]:
     lines = (held, voice.pitches) if cantus_is_upper else (voice.pitches, held)
     downbeats = tuple(onset.denominator == 1 for onset in voice.onsets)
     return Pair(*lines, cantus_is_upper, measures, downbeats), (upper, lower)
+
+
+# Onsets are counted in eighths, the shortest note, so that they are integers.
+PER_MEASURE = 8
+
+
+@dataclass(frozen=True)
+class Timeline:
+    """Every moment at which some voice starts a note."""
+
+    times: tuple[int, ...]
+    notes: tuple[tuple[int | None, ...], ...]
+
+    @cached_property
+    def measures(self) -> tuple[int, ...]:
+        """The measure of each moment, counted from 0."""
+        return tuple(time // PER_MEASURE for time in self.times)
+
+    @cached_property
+    def downbeats(self) -> tuple[bool, ...]:
+        """Whether each moment opens a measure."""
+        return tuple(time % PER_MEASURE == 0 for time in self.times)
+
+
+def _sounding(onsets: tuple[int, ...], time: int) -> int | None:
+    """Which note of a voice is sounding, if it has entered."""
+    return bisect_right(onsets, time) - 1 if time >= onsets[0] else None
+
+
+@lru_cache(maxsize=1024)
+def _lined_up(onsets: tuple[tuple[int, ...], ...]) -> Timeline:
+    """The timeline for a set of rhythms, which searches revisit often."""
+    times = tuple(sorted({time for each in onsets for time in each}))
+    notes = tuple(tuple(_sounding(each, time) for each in onsets) for time in times)
+    return Timeline(times, notes)
+
+
+def timeline(exercise: Exercise) -> Timeline:
+    """Line up all the voices."""
+    return _lined_up(tuple(voice.ticks for voice in exercise.voices))
+
+
+def duo(exercise: Exercise, top: int, bottom: int) -> Pair:
+    """Any two voices, at each moment both are sounding."""
+    line = timeline(exercise)
+    rows = [(i, n) for i, n in enumerate(line.notes) if None not in (n[top], n[bottom])]
+    pitches = exercise.voices[top].pitches, exercise.voices[bottom].pitches
+    upper = tuple(pitches[0][n[top]] for _, n in rows)
+    lower = tuple(pitches[1][n[bottom]] for _, n in rows)
+    measures = tuple(line.measures[i] for i, _ in rows)
+    downbeats = tuple(line.downbeats[i] for i, _ in rows)
+    return Pair(upper, lower, top == exercise.cantus_index, measures, downbeats)

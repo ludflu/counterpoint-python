@@ -11,8 +11,8 @@ from counterpoint.generate import (
     generate_counterpoint,
     generate_exercise,
 )
-from counterpoint.generate_three import Setting, generate_trio
-from counterpoint.generate_three import generate_exercise as generate_three
+from counterpoint.generate_moving import Part, generate_moving
+from counterpoint.generate_three import Setting, generate_trio, new_cantus
 from counterpoint.midi import DEFAULT_TEMPO, to_midi
 from counterpoint.model import Exercise, Mode, Violation
 from counterpoint.play import play
@@ -47,6 +47,7 @@ def _add_texture(command: argparse.ArgumentParser) -> None:
     command.add_argument("--below", action="store_true")
     command.add_argument("--voices", type=int, choices=(2, 3), default=2)
     command.add_argument("--cantus-at", choices=POSITIONS, help="with 3 voices")
+    command.add_argument("--moving", choices=POSITIONS, help="the faster of 3 voices")
 
 
 def _add_generate_options(command: argparse.ArgumentParser) -> None:
@@ -83,15 +84,33 @@ def describe(violation: Violation) -> str:
 
 def _check_options(args: argparse.Namespace) -> None:
     """Refuse options that do not go together."""
-    if args.voices == 3 and (args.species != 1 or args.below):
-        raise ValueError("3 voices: first species only, and use --cantus-at")
-    if args.voices == 2 and args.cantus_at:
-        raise ValueError("--cantus-at needs --voices 3")
+    if args.voices == 3 and args.below:
+        raise ValueError("3 voices: use --cantus-at, not --below")
+    if args.voices == 2 and (args.cantus_at or args.moving):
+        raise ValueError("--cantus-at and --moving need --voices 3")
+    if args.moving and args.species == 1:
+        raise ValueError("--moving needs --species 2 or 3")
+    if args.moving and POSITIONS.index(args.moving) == _position(args):
+        raise ValueError("the cantus firmus cannot be the moving voice")
 
 
 def _position(args: argparse.Namespace) -> int:
     """Where the cantus firmus sits among three voices."""
     return POSITIONS.index(args.cantus_at or "bottom")
+
+
+def _mover(args: argparse.Namespace) -> int:
+    """The moving voice: as asked, or the highest that is not the cantus."""
+    if args.moving:
+        return POSITIONS.index(args.moving)
+    return 1 if _position(args) == 0 else 0
+
+
+def _trio(setting: Setting, args: argparse.Namespace, rng: random.Random) -> Exercise:
+    """Three voices around a cantus firmus."""
+    if args.species == 1:
+        return generate_trio(setting, rng)
+    return generate_moving(setting, Part(_mover(args), args.species), rng)
 
 
 def _from_file(args: argparse.Namespace, rng: random.Random) -> Exercise:
@@ -101,9 +120,23 @@ def _from_file(args: argparse.Namespace, rng: random.Random) -> Exercise:
         raise NoSolution("\n".join(map(describe, faults)))
     if args.voices == 3:
         setting = Setting(given.cantus, given.mode, _position(args))
-        return generate_trio(setting, rng)
+        return _trio(setting, args, rng)
     request = Request(given.mode, args.below, species=args.species)
     return generate_counterpoint(given.cantus, request, rng)
+
+
+def _new_trio(
+    request: Request, args: argparse.Namespace, rng: random.Random
+) -> Exercise:
+    """Three voices on a new cantus firmus, retrying barren ones."""
+    for _ in range(5):
+        cantus = new_cantus(request, _position(args), rng)
+        try:
+            setting = Setting(cantus, request.mode, _position(args))
+            return _trio(setting, args, rng)
+        except NoSolution:
+            continue
+    raise NoSolution("no exercise found")
 
 
 def _make(args: argparse.Namespace, rng: random.Random) -> Exercise:
@@ -114,7 +147,7 @@ def _make(args: argparse.Namespace, rng: random.Random) -> Exercise:
     mode = Mode[args.mode.upper()]
     request = Request(mode, args.below, args.length, args.species)
     if args.voices == 3:
-        return generate_three(request, _position(args), rng)
+        return _new_trio(request, args, rng)
     return generate_exercise(request, rng)
 
 

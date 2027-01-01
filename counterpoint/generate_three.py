@@ -129,11 +129,16 @@ def _lifted(cantus: Voice) -> Voice:
     return whole_notes(tuple(Pitch(p.step + 7, p.alter) for p in cantus.pitches))
 
 
+def new_cantus(request: Request, position: int, rng: Random) -> Voice:
+    """A cantus firmus placed to suit its position."""
+    cantus = generate_cantus(request, rng)
+    return _lifted(cantus) if position == 0 else cantus
+
+
 def generate_exercise(request: Request, position: int, rng: Random) -> Exercise:
     """A new cantus firmus with two voices, retrying barren cantus firmi."""
     for _ in range(10):
-        cantus = generate_cantus(request, rng)
-        cantus = _lifted(cantus) if position == 0 else cantus
+        cantus = new_cantus(request, position, rng)
         try:
             return generate_trio(Setting(cantus, request.mode, position), rng)
         except NoSolution:

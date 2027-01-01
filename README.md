@@ -10,6 +10,8 @@ uv run python main.py generate --species 3 --play       # four notes against one
 uv run python main.py generate --species 3 --play --tempo 90
 uv run python main.py generate --voices 3 --play        # three voices, first species
 uv run python main.py generate --voices 3 --cantus-at middle --play
+uv run python main.py generate --voices 3 --species 2 --play   # one of three voices moves
+uv run python main.py generate --voices 3 --species 3 --moving bottom --cantus-at top
 uv run python main.py generate --seed 5 --out ex.txt --midi ex.mid
 uv run python main.py generate --cantus my.txt          # against your own cantus firmus
 uv run python main.py check ex.txt                      # list every broken rule
@@ -20,7 +22,8 @@ make test lint
 ## Text format
 
 A mode line, a `species:` line (1 if left out), then one line per voice from top to
-bottom. A counterpoint may open with a rest such as `R:h`. `w h q e` are whole to
+bottom. A counterpoint may open with a rest such as `R:h`. When counterpoints differ,
+`species:` lists one number for each, top first, such as `species: 2 1`. `w h q e` are whole to
 eighth notes, and a trailing `~` ties a note to the next.
 
 ```

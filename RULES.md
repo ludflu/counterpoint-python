@@ -1,6 +1,6 @@
 # Rules
 
-**Status: first and second species approved and built. Third species approved and built. Three voices in first species approved and built. P8 is still unreviewed.**
+**Status: first and second species approved and built. Third species approved and built. Three voices in first species approved and built; second and third approved and built. P8 is still unreviewed.**
 
 Source column:
 
@@ -18,7 +18,7 @@ Intervals include their compounds unless a rule says otherwise.
 
 | ID | Rule | Scope | Source |
 |----|------|-------|--------|
-| M1 | Notes belong to the mode. B♭ is also allowed in Dorian and Lydian. In a counterpoint, the raised leading tone (C♯, F♯, G♯) is allowed where it steps up to the final, and in Aeolian F♯ where it steps up to G♯. | line | Fux |
+| M1 | Notes belong to the mode. B♭ is also allowed in Dorian and Lydian. In a counterpoint, the raised leading tone (C♯, F♯, G♯) is allowed where it steps up to the final, and in Aeolian F♯ where it steps up to G♯. The raised leading tone is also allowed anywhere in the next-to-last measure. | line | Fux |
 | M2 | Melodic intervals are limited to: repeated note, minor and major 2nd, minor and major 3rd, perfect 4th, 5th and octave, and minor 6th. | line | Fux / Modern |
 | M3 | No chromatic step (such as B♭ to B). | line | Modern |
 | M7 | The range is no more than a 10th, or a 12th in second species. | line | Choice |
@@ -161,12 +161,48 @@ The generator never produces these, though the validator accepts them: M4, M5,
 M6, C8 (voices cross), four parallel 3rds or 6ths, and neighbouring voices more
 than a 12th apart. The outer voices may be further apart.
 
+## Three voices, second and third species
+
+One voice moves, in half notes (second species) or quarters (third), against the
+cantus firmus and one other voice in whole notes. Any of the three may be lowest.
+The Fux column counts his 9 second species and 4 third species solutions of this
+kind, measured before this draft was written.
+
+The three-voice first species rules (V1 to V9) carry over, changed as follows.
+
+| ID | Rule | Scope | Source | Fux |
+|----|------|-------|--------|-----|
+| W1 | The moving voice has 2 (or 4) notes to a measure and ends on a whole note. It may begin with a half (or quarter) rest. | pair | Fux | 13 of 13 |
+| W2 | V1 and V2 apply on every first beat. | sonority | Fux | always, except W4 |
+| W3 | Off the first beat, a dissonance is a passing tone, or in third species a cambiata. | sonority | Fux | all but 2 |
+| W4 | Second species only: in the penultimate measure the moving voice may hold a note over the barline as a dissonance (a suspension), then step down. | sonority | Fux | 6 of 9 |
+| W5 | V3 and V4 apply between consecutive notes. | pair | Fux | no parallels |
+| W6 | A unison may fall off the first beat, but not on an inner first beat. | pair | Fux | never |
+| W7 | The moving voice has no repeated notes, and may range over a 12th. | line | Fux | never repeats |
+| W8 | V9: one voice's last two notes make the two-voice cadence with the cantus firmus. | pair | Fux | 12 of 13 |
+
+| ID | Preference | Fux |
+|----|------------|-----|
+| Q4 | Avoid parallel 5ths or octaves from one first beat to the next. | he has 12 |
+
+The generator would use the suspension (W4) where one fits, though not while
+another voice already has the note it resolves to (the lowest voice an octave or
+more below excepted). It would never write the
+things three-voice first species already avoids.
+
+Left out: two voices moving at once in different species (one example, Fig. 134),
+and neighbour tones.
+
 ## Recorded exceptions
 
 | Figure | Rule | What Fux does |
 |--------|------|---------------|
 | 41 | M1 | A raised F falls to D before rising to G. The rule stays as written. |
-| 56 | M1 | The same: a raised note falls before rising to the final. |
 | 110 | M2, M3 | Three voices: a B♭ to B step. |
 | 111 | M7 | Three voices: a range of an 11th. |
 | 116 | V4 | Three voices: a leap into a perfect consonance in similar motion. |
+| 123 | W3 | Three voices, one moving: a neighbour tone. |
+| 125 | V9 | Three voices, one moving: no voice makes the two-voice cadence. |
+| 126 | V4 | Three voices, one moving: a leap into a perfect consonance. |
+| 128 | M7 | Three voices, one moving: a range of an 11th. |
+| 132 | W3 | Three voices, one moving: a neighbour tone. |

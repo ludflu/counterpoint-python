@@ -22,16 +22,12 @@ Chord = tuple[Pitch, ...]
 
 @dataclass(frozen=True)
 class Chords:
-    """What sounds at each measure, with voices in written order, top first."""
+    """The voices in written order, and the chord sounding at each moment."""
 
     lines: tuple[tuple[Pitch, ...], ...]
     cantus_index: int
     mode: Mode
-
-    @property
-    def columns(self) -> tuple[Chord, ...]:
-        """The chord of each measure."""
-        return tuple(zip(*self.lines))
+    columns: tuple[Chord, ...]
 
 
 def lowest(chord: Chord) -> Pitch:
@@ -41,6 +37,8 @@ def lowest(chord: Chord) -> Pitch:
 
 def upper_clash(chord: Chord) -> bool:
     """V2: whether two upper notes form a 2nd, a 7th or an altered unison."""
+    if len(chord) < 3:
+        return False
     upper = list(chord)
     upper.remove(lowest(chord))
     gap = interval(*upper)
@@ -106,7 +104,8 @@ def _cadences(chords: Chords, other: int) -> bool:
     """Whether a voice makes the two-voice cadence with the cantus firmus."""
     top, bottom = sorted((other, chords.cantus_index))
     cantus_is_upper = top == chords.cantus_index
-    pair = Pair(chords.lines[top], chords.lines[bottom], cantus_is_upper, (), ())
+    ends = chords.lines[top][-2:], chords.lines[bottom][-2:]
+    pair = Pair(*ends, cantus_is_upper, (), ())
     return not list(bad_cadence(pair))
 
 

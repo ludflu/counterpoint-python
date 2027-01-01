@@ -6,8 +6,8 @@ from counterpoint.model import Exercise, Voice
 from counterpoint.pitch import Pitch, interval
 from counterpoint.rules.first_species import Pair, vertical
 from counterpoint.rules.melody import moves
-from counterpoint.slots import pair_of
-from counterpoint.validate_three import duo
+from counterpoint.slots import duo, pair_of, timeline
+from counterpoint.validate_three import chords_of
 
 IDEAL_STEP_SHARE = 0.75
 
@@ -99,10 +99,11 @@ def _species_score(pair: Pair, species: int) -> float:
 
 
 def _full_chords(exercise: Exercise) -> float:
-    """Q1: the share of inner chords holding a 3rd and a 5th or 6th."""
-    chords = list(zip(*(voice.pitches for voice in exercise.voices)))[1:-1]
+    """Q1: the share of inner first beats holding a 3rd and a 5th or 6th."""
+    line, chords = timeline(exercise), chords_of(exercise).columns
+    downs = [chord for chord, down in zip(chords, line.downbeats) if down][1:-1]
     full = []
-    for chord in chords:
+    for chord in downs:
         bass = min(chord, key=lambda p: p.midi)
         sizes = {interval(bass, p).number % 7 for p in chord}
         full.append(2 in sizes and bool(sizes & {4, 5}))
@@ -116,15 +117,22 @@ def _bass_cadence(exercise: Exercise) -> bool:
     return interval(bass[-2], bass[-1]).steps in (-4, 3)
 
 
+def _suspends(exercise: Exercise) -> bool:
+    """W4: whether a note is held into the next-to-last measure."""
+    return any(note.tied for voice in exercise.voices for note in voice.notes)
+
+
 def _trio_score(exercise: Exercise) -> float:
-    """Q1 to Q3."""
+    """Q1 to Q4."""
     total = 4 * _full_chords(exercise) + _bass_cadence(exercise)
+    total += 2 * _suspends(exercise)
     total += sum(
         melody_score(exercise.voices[i]) for i in exercise.counterpoint_indexes
     )
     for top, bottom in combinations(range(3), 2):
         pair = duo(exercise, top, bottom)
         total += (_motion_score(pair) + _spacing_score(pair)) / 2
+        total -= 2 * _repeated_perfects(pair)
     return total
 
 

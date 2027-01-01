@@ -1,0 +1,6 @@
+# Fux, Gradus ad Parnassum, Fig. 126
+mode: phrygian
+species: 1 2
+cantus: E4:w C4:w D4:w C4:w A3:w A4:w G4:w E4:w F4:w E4:w
+counterpoint: E3:w A3:w F3:w A3:w F3:w F4:w E4:w C4:w A3:w G#3:w
+counterpoint: R:h E3:h F3:h E3:h D3:h E3:h F3:h C3:h D3:h E3:h F3:h A3:h C4:h G3:h A3:h E3:h~ E3:h D3:h E3:w

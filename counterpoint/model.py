@@ -65,7 +65,12 @@ class Voice:
         lengths = (note.duration for note in self.notes[:-1])
         return tuple(accumulate(lengths, initial=self.rest))
 
-    @property
+    @cached_property
+    def ticks(self) -> tuple[int, ...]:
+        """The onsets counted in eighth notes."""
+        return tuple(int(onset * 8) for onset in self.onsets)
+
+    @cached_property
     def pitches(self) -> tuple[Pitch, ...]:
         """The pitches in order."""
         return tuple(note.pitch for note in self.notes)

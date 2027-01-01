@@ -83,6 +83,9 @@ A note reached by step and left by step in the same direction.
 A figure in which a line steps down into a dissonance, drops a third, then steps back up.
 _Avoid_: Changing note
 
+**Suspension**:
+A note held over the barline so that it becomes a dissonance, then resolved down by step.
+
 ## Judging
 
 **Violation**:

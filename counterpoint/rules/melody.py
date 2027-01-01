@@ -53,7 +53,17 @@ def _in_mode(line: Line, i: int) -> bool:
         return True
     if pitch.alter == -1:
         return pitch.letter == "B" and line.mode.allows_b_flat
-    return _is_raised(line, i) or _is_final_third(line, i)
+    if _is_raised(line, i) or _is_final_third(line, i):
+        return True
+    return _is_cadence_measure_note(line, i)
+
+
+def _is_cadence_measure_note(line: Line, i: int) -> bool:
+    """M1: the leading tone, anywhere in the next-to-last measure."""
+    pitch, onsets = line.voice.pitches[i], line.voice.onsets
+    penultimate = int(onsets[i]) == int(onsets[-1]) - 1
+    leading = pitch.letter == line.mode.raised_cadence_letter and pitch.alter == 1
+    return leading and penultimate and not line.is_cantus
 
 
 def _is_final_third(line: Line, i: int) -> bool:

@@ -13,13 +13,19 @@ from counterpoint.validate import style_faults, validate, validate_cantus
 FUX = Path(__file__).parent / "fux"
 
 # Fux's own exceptions to the rules, accepted as such.
-# Figs. 41 and 56 have a raised note that falls before it rises to the final (M1).
-EXCEPTIONS = {"species2_gap_041_g": {"M1"}, "species3_gap_056_d": {"M1"}}
+# Fig. 41 has a raised F that falls to D before it rises to G (M1).
+EXCEPTIONS = {"species2_gap_041_g": {"M1"}}
 # Three voices: a chromatic step, an eleventh, and a leap into a fifth or octave.
 EXCEPTIONS |= {
     "species1_gap_110_f": {"M2", "M3"},
     "species1_gap_111_f": {"M7"},
     "species1_gap_116_a": {"V4"},
+    # One voice moving: a neighbour tone, no cadence, a leap, an eleventh.
+    "species2_gap_123_d": {"W3"},
+    "species2_gap_125_e": {"V9"},
+    "species2_gap_126_e": {"V4"},
+    "species2_gap_128_f": {"M7"},
+    "species3_gap_132_d": {"W3"},
 }
 SOLUTIONS = sorted(FUX.glob("species*.txt"))
 
@@ -119,6 +125,12 @@ BROKEN = [
     ("V7", "101", 1, {0: "B3"}),
     ("V8", "101", 1, {10: "F4"}),
     ("V9", "101", 1, {9: "A3"}),
+    # One voice moving: Fig. 121, cantus firmus on top.
+    ("W2", "121", 1, {1: "G3"}),
+    ("W2", "121", 1, {18: "E4"}),  # a suspension that does not step down
+    ("W3", "121", 1, {2: "E3"}),
+    ("W6", "121", 1, {3: "C3"}),
+    ("W7", "121", 1, {1: "F3"}),
     ("CF2", "005", 1, {0: "E4"}),
     ("CF3", "005", 1, {9: "C4"}),
     ("CF4", "005", 1, {2: "F4"}),
@@ -159,6 +171,7 @@ def test_every_rule_has_a_breaking_case() -> None:
     rules |= {"CF2", "CF3", "CF4", "CF5", "S3", "S4", "S8", "S9"}
     rules |= {"T3", "T4", "T8", "T9"}
     rules |= {f"V{i}" for i in range(1, 10)}
+    rules |= {"W2", "W3", "W6", "W7"}
     assert rules == {rule for rule, *_ in BROKEN}
 
 
@@ -219,3 +232,22 @@ def test_third_species_may_open_with_a_quarter_rest() -> None:
     part = replace(original.voices[0], notes=notes[1:], rest=notes[0].duration)
     changed = replace(original, voices=(part, original.cantus))
     assert "T1" not in {v.rule for v in validate(changed)}
+
+
+@pytest.mark.parametrize("keep", [slice(0, -1), slice(1, None)])
+def test_wrong_rhythm_among_three_breaks_w1(keep: slice) -> None:
+    """W1: notes missing from the moving voice."""
+    original = load("121")
+    part = replace(original.voices[1], notes=original.voices[1].notes[keep])
+    voices = (original.voices[0], part, original.voices[2])
+    assert "W1" in {v.rule for v in validate(replace(original, voices=voices))}
+
+
+def test_a_tie_is_only_allowed_into_the_penultimate_measure() -> None:
+    """W4: Fux's suspension moved to the opening is refused."""
+    original = load("121")
+    notes = list(original.voices[1].notes)
+    notes[1] = replace(notes[1], tied=True)
+    part = replace(original.voices[1], notes=tuple(notes))
+    voices = (original.voices[0], part, original.voices[2])
+    assert "W1" in {v.rule for v in validate(replace(original, voices=voices))}

@@ -7,7 +7,8 @@ import pytest
 
 from counterpoint.cli import main
 from counterpoint.generate import Request
-from counterpoint.generate_three import generate_exercise
+from counterpoint.generate_moving import Part, generate_moving, resolution_taken
+from counterpoint.generate_three import Setting, generate_exercise, new_cantus
 from counterpoint.model import Mode
 from counterpoint.pitch import parse_pitch
 from counterpoint.rules.three_voices import (
@@ -16,7 +17,7 @@ from counterpoint.rules.three_voices import (
     off_final,
     upper_clash,
 )
-from counterpoint.textfile import parse_exercise
+from counterpoint.textfile import format_exercise, parse_exercise
 from counterpoint.validate import style_faults, validate
 
 
@@ -96,11 +97,56 @@ def test_generate_three_voices_from_a_file(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     "options",
     [
-        ["--voices", "3", "--below"],
-        ["--voices", "3", "--species", "2"],
-        ["--cantus-at", "top"],
+        "--voices 3 --below",
+        "--moving top",
+        "--cantus-at top",
+        "--voices 3 --moving top",
+        "--voices 3 --species 2 --moving bottom",
     ],
 )
-def test_conflicting_options(options: list[str]) -> None:
+def test_conflicting_options(options: str) -> None:
     """Options that do not go together are refused."""
-    assert main(["generate", *options]) == 2
+    assert main(["generate", *options.split()]) == 2
+
+
+@pytest.mark.parametrize("species", [2, 3])
+@pytest.mark.parametrize("position", [0, 1, 2])
+def test_generated_moving_voice_is_valid(species: int, position: int) -> None:
+    """One voice moves, with the cantus firmus in every position."""
+    rng = Random(1)
+    request = Request(Mode.DORIAN, species=species)
+    cantus = new_cantus(request, position, rng)
+    mover = 1 if position == 0 else 0
+    setting = Setting(cantus, Mode.DORIAN, position)
+    made = generate_moving(setting, Part(mover, species), rng)
+    assert validate(made) == ()
+    assert style_faults(made) == ()
+    assert made.voices[mover].species == species
+    assert parse_exercise(format_exercise(made)) == made
+
+
+def test_second_species_uses_a_suspension() -> None:
+    """The generator writes W4's held dissonance where it can."""
+    rng = Random(2)
+    request = Request(Mode.DORIAN, species=2)
+    setting = Setting(new_cantus(request, 2, rng), Mode.DORIAN, 2)
+    made = generate_moving(setting, Part(0, 2), rng)
+    assert any(note.tied for note in made.voices[0].notes)
+    assert validate(made) == ()
+
+
+@pytest.mark.parametrize(
+    ("chord", "taken"),
+    [
+        ("C#5 C#5 E4", True),
+        ("C#5 C#4 E3", True),
+        ("C#5 A4 E4", False),
+        ("D5 F4 D3", False),
+        ("D4 F4 D3", False),
+        ("D5 D4 G3", True),
+    ],
+)
+def test_resolution_taken(chord: str, taken: bool) -> None:
+    """The top voice's resolution may be doubled only by the bass, octaves below."""
+    pitches = tuple(parse_pitch(name) for name in chord.split())
+    assert resolution_taken(pitches, 0) is taken

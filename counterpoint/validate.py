@@ -22,7 +22,7 @@ from counterpoint.rules.third_species import (
     THIRD_SPECIES_RULES,
 )
 from counterpoint.slots import pair_of
-from counterpoint.validate_three import rule_violations, style_violations
+from counterpoint.validate_three import mover_of, rule_violations, style_violations
 
 
 @dataclass(frozen=True)
@@ -90,11 +90,21 @@ def _rhythms(species: int, length: int) -> list[tuple[Fraction, list]]:
     return [(Fraction(0), [*moving, whole]), (value, [*moving[1:], whole])]
 
 
-def _fits(voice: Voice, length: int) -> bool:
+def _bad_ties(voice: Voice, length: int, suspends: bool) -> bool:
+    """Whether any tie is other than the one W4 allows."""
+    for i, note in enumerate(voice.notes):
+        allowed = suspends and voice.onsets[i] == length - 3 + Fraction(1, 2)
+        after = voice.pitches[i + 1 : i + 2]
+        if note.tied and not (allowed and after in ((), (note.pitch,))):
+            return True
+    return False
+
+
+def _fits(voice: Voice, length: int, suspends: bool = False) -> bool:
     """Whether a counterpoint has the rhythm of its species."""
     values = [note.duration for note in voice.notes]
-    tied = any(note.tied for note in voice.notes)
-    return not tied and (voice.rest, values) in _rhythms(voice.species, length)
+    rhythmic = (voice.rest, values) in _rhythms(voice.species, length)
+    return rhythmic and not _bad_ties(voice, length, suspends)
 
 
 def _partial_fit(voice: Voice, length: int) -> bool:
@@ -102,14 +112,22 @@ def _partial_fit(voice: Voice, length: int) -> bool:
     return int(voice.onsets[-1]) < length
 
 
+def _rhythm_rule(exercise: Exercise, species: int) -> str:
+    """The id of the rhythm rule: C1, S1 or T1, or W1 among three voices."""
+    if len(exercise.voices) == 3 and species > 1:
+        return "W1"
+    return {1: "C1", 2: "S1", 3: "T1"}[species]
+
+
 def _misaligned(exercise: Exercise, prefix_only: bool) -> Iterator[Violation]:
-    """C1, S1 or T1: the rhythm of each counterpoint."""
+    """The rhythm of each counterpoint."""
     length = len(exercise.cantus.notes)
-    fits = _partial_fit if prefix_only else _fits
     for index in exercise.counterpoint_indexes:
         voice = exercise.voices[index]
-        if not fits(voice, length):
-            rule = {1: "C1", 2: "S1", 3: "T1"}[voice.species]
+        suspends = len(exercise.voices) == 3 and voice.species == 2
+        partial = prefix_only and _partial_fit(voice, length)
+        if not (partial if prefix_only else _fits(voice, length, suspends)):
+            rule = _rhythm_rule(exercise, voice.species)
             message = f"rhythm is not that of species {voice.species}"
             yield Violation(rule, 1, (index, exercise.cantus_index), message)
 
@@ -126,13 +144,12 @@ def _applicable(rules: RuleSet, prefix_only: bool) -> RuleSet:
 
 
 def _is_trio(exercise: Exercise) -> bool:
-    """Whether there are three voices; only first species supports that."""
-    voices = exercise.voices
-    if len(voices) > 3:
+    """Whether there are three voices, in a supported mixture of species."""
+    if len(exercise.voices) > 3:
         raise ValueError("at most three voices are supported")
-    if len(voices) == 3 and any(voice.species != 1 for voice in voices):
-        raise ValueError("three voices are supported in first species only")
-    return len(voices) == 3
+    if len(exercise.voices) == 3:
+        mover_of(exercise)
+    return len(exercise.voices) == 3
 
 
 def _apply(exercise: Exercise, rules: RuleSet, prefix_only: bool) -> list:
