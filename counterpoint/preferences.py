@@ -1,13 +1,14 @@
 """Preferences P1 to P19: how good a valid exercise is. Higher is better."""
 
-from dataclasses import replace
+from collections.abc import Sequence
 from itertools import combinations, pairwise
 
 from counterpoint.model import Exercise, Voice, sung
 from counterpoint.pitch import Pitch, interval
-from counterpoint.rules.first_species import Pair, vertical
+from counterpoint.rules.first_species import vertical
 from counterpoint.rules.held_trio import solo
 from counterpoint.rules.melody import moves
+from counterpoint.rules.voices import CounterpointPair, VoicePair
 from counterpoint.slots import duo, pair_of, timeline
 from counterpoint.validate_three import chords_of
 
@@ -38,7 +39,7 @@ def melody_score(voice: Voice) -> float:
     return line_score(voice) + (len(_peaks(voice)) == 1) + 2 * variety
 
 
-def _overlaps(upper: tuple[Pitch, ...], lower: tuple[Pitch, ...]) -> list[bool]:
+def _overlaps(upper: Sequence[Pitch], lower: Sequence[Pitch]) -> list[bool]:
     """P7: whether a voice passes the other's previous note."""
     return [
         lower[i].midi > upper[i - 1].midi or upper[i].midi < lower[i - 1].midi
@@ -46,7 +47,7 @@ def _overlaps(upper: tuple[Pitch, ...], lower: tuple[Pitch, ...]) -> list[bool]:
     ]
 
 
-def _motion_score(pair: Pair) -> float:
+def _motion_score(pair: VoicePair) -> float:
     """P2 and P7."""
     ways = zip(moves(pair.upper), moves(pair.lower))
     moving = [
@@ -56,7 +57,7 @@ def _motion_score(pair: Pair) -> float:
     return 2 * contrary - _share(_overlaps(pair.upper, pair.lower))
 
 
-def _spacing_score(pair: Pair) -> float:
+def _spacing_score(pair: VoicePair) -> float:
     """P3 and P5."""
     gaps = vertical(pair)
     imperfect = _share([not gap.is_perfect for gap in gaps])
@@ -72,38 +73,38 @@ def _climax_score(upper: Voice, lower: Voice) -> float:
     return (len(high) == 1) + (len(low) == 1) + apart
 
 
-def _cadence_fifth(pair: Pair) -> bool:
+def _cadence_fifth(pair: VoicePair) -> bool:
     """P9: the penultimate measure opens on a fifth."""
     first = pair.measures.index(pair.measures[-1] - 1)
     return vertical(pair)[first].simple == (4, 7)
 
 
-def _repeated_perfects(pair: Pair) -> float:
+def _repeated_perfects(pair: VoicePair, upbeats: bool = False) -> float:
     """P10: the share of downbeats repeating the previous perfect consonance."""
     gaps = zip(vertical(pair), pair.downbeats)
-    downs = [gap for gap, down in gaps if down]
-    return _share([a.is_perfect and a.simple == b.simple for a, b in pairwise(downs)])
+    chosen = [gap for gap, down in gaps if down != upbeats]
+    return _share([a.is_perfect and a.simple == b.simple for a, b in pairwise(chosen)])
 
 
-def _cadence_run(pair: Pair) -> bool:
+def _cadence_run(pair: VoicePair) -> bool:
     """P11: the penultimate measure climbs 3rd, 4th, 5th, 6th above."""
     gaps = zip(vertical(pair), pair.measures)
     run = [gap.number % 7 + 1 for gap, m in gaps if m == pair.measures[-1] - 1]
     return not pair.cantus_is_upper and run == [3, 4, 5, 6]
 
 
-def _suspension_score(pair: Pair) -> float:
+def _suspension_score(pair: CounterpointPair) -> float:
     """P12, P13 and P15."""
     downs = [
         bool(held and not gap.is_consonant)
-        for gap, held, down in zip(vertical(pair), pair.held, pair.downbeats)
+        for gap, held, down in zip(vertical(pair), pair.line.held, pair.downbeats)
         if down
     ]
-    upbeats = replace(pair, downbeats=tuple(not down for down in pair.downbeats))
-    return 3 * _share(downs[:-1]) + downs[-2] - 2 * _repeated_perfects(upbeats)
+    repeats = _repeated_perfects(pair, upbeats=True)
+    return 3 * _share(downs[:-1]) + downs[-2] - 2 * repeats
 
 
-def _florid_score(pair: Pair) -> float:
+def _florid_score(pair: VoicePair) -> float:
     """More suspensions, and P10."""
     clashes = [
         not gap.is_consonant
@@ -113,7 +114,7 @@ def _florid_score(pair: Pair) -> float:
     return 3 * _share(clashes) - 2 * _repeated_perfects(pair)
 
 
-def _species_score(pair: Pair, species: int) -> float:
+def _species_score(pair: VoicePair, species: int) -> float:
     """P9 to P15, which apply to moving counterpoint."""
     if species == 5:
         return _florid_score(pair)
@@ -153,8 +154,8 @@ def _suspension_share(exercise: Exercise) -> float:
     if not held:
         return 0.0
     chords = chords_of(exercise)
-    pair = solo(chords)
-    downs = zip(pair.clashes, pair.held, pair.downbeats)
+    line = solo(chords)
+    downs = zip(line.clashes, line.held, line.downbeats)
     return _share([clash and tied for clash, tied, down in downs if down])
 
 

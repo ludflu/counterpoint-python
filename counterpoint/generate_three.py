@@ -1,5 +1,6 @@
 """Generate two voices together against a cantus firmus, a chord at a time."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import pairwise, product
 from random import Random
@@ -42,7 +43,7 @@ def _ranges(setting: Setting) -> list[tuple[int, int]]:
     return {0: below, 1: [above[0], below[1]], 2: above}[setting.position]
 
 
-def _raised(options: tuple[Pitch, ...], setting: Setting, i: int) -> tuple:
+def _raised(options: Sequence[Pitch], setting: Setting, i: int) -> tuple:
     """Add the leading tone before the end and the major 3rd at the end."""
     size, mode = len(setting.cantus.notes), setting.mode
     letters = {size - 2: mode.raised_cadence_letter, size - 1: mode.raised_third}
@@ -67,7 +68,7 @@ def _chord_fits(chord: Chord, setting: Setting, i: int) -> bool:
     return len({p.midi for p in chord}) == len(chord)
 
 
-def _chords_at(setting: Setting, i: int) -> tuple[Chord, ...]:
+def _chords_at(setting: Setting, i: int) -> Sequence[Chord]:
     """Every usable choice of the two new notes under or over a cantus note."""
     first, second = (
         _raised(naturals(low, high, setting.mode), setting, i)
@@ -78,7 +79,7 @@ def _chords_at(setting: Setting, i: int) -> tuple[Chord, ...]:
     return tuple(c for c in chords if _chord_fits(c, setting, i))
 
 
-def _assemble(setting: Setting, chords: tuple[Chord, ...]) -> Exercise:
+def _assemble(setting: Setting, chords: Sequence[Chord]) -> Exercise:
     """An exercise from the chords chosen so far."""
     lines = list(zip(*chords))
     voices = [whole_notes(line) for line in lines]

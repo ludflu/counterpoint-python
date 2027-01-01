@@ -1,6 +1,6 @@
 """Fifth species rhythm, L1 to L3. Lengths are counted in eighth notes."""
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from itertools import product
 
 from counterpoint.model import Voice
@@ -16,7 +16,7 @@ CELLS = {
 SPLITTABLE = (2, 6)
 
 
-def _splits(cell: tuple[int, ...]) -> Iterator[tuple[int, ...]]:
+def _splits(cell: Sequence[int]) -> Iterator[Sequence[int]]:
     """A measure rhythm with each way of splitting its weak quarters."""
     offsets = [sum(cell[:i]) for i in range(len(cell))]
     choices = [
@@ -30,14 +30,14 @@ def _splits(cell: tuple[int, ...]) -> Iterator[tuple[int, ...]]:
 INNER = frozenset(split for cell in CELLS.values() for split in _splits(cell))
 
 
-def lengths(voice: Voice) -> tuple[int, ...]:
+def lengths(voice: Voice) -> Sequence[int]:
     """The length of each note."""
     return tuple(int(note.duration * 8) for note in voice.notes)
 
 
-def _bars(voice: Voice) -> dict[int, tuple[int, ...]]:
+def _bars(voice: Voice) -> dict[int, Sequence[int]]:
     """The note lengths that start in each measure."""
-    bars: dict[int, tuple[int, ...]] = {}
+    bars: dict[int, Sequence[int]] = {}
     for tick, length in zip(voice.ticks, lengths(voice)):
         bars[tick // 8] = (*bars.get(tick // 8, ()), length)
     return bars

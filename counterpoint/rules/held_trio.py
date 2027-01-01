@@ -4,15 +4,18 @@ The two-voice functions judge the moving voice, told where it clashes with the
 chord around it instead of with one other voice.
 """
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 
 from counterpoint.pitch import Pitch
 from counterpoint.rules import florid, fourth_species
 from counterpoint.rules.base import Rule, Scope
 from counterpoint.rules.cantus import repeated
-from counterpoint.rules.first_species import Pair, dissonance
+from counterpoint.rules.first_species import dissonance
 from counterpoint.rules.melody import Line
-from counterpoint.rules.moving import Moving
+from counterpoint.rules.moving import (
+    Moving,
+    entry_off_final,
+)
 from counterpoint.rules.three_voices import (
     bad_ending,
     bad_opening,
@@ -21,9 +24,10 @@ from counterpoint.rules.three_voices import (
     no_cadence,
     upper_clash,
 )
+from counterpoint.rules.voices import LineNote, MovingLine
 
 
-def clashes(chord: tuple[Pitch, ...]) -> bool:
+def clashes(chord: Sequence[Pitch]) -> bool:
     """V1 or V2 broken."""
     return dissonance(chord) or upper_clash(chord)
 
@@ -33,15 +37,17 @@ def _columns_of_notes(moving: Moving) -> list[int]:
     return [i for i, at in enumerate(moving.positions) if at is not None]
 
 
-def solo(moving: Moving) -> Pair:
+def solo(moving: Moving) -> MovingLine:
     """The moving voice, with where it clashes."""
-    columns = _columns_of_notes(moving)
-    line = moving.lines[moving.mover]
-    downbeats = tuple(moving.downbeats[i] for i in columns)
     held = (False, *moving.tied[:-1])
-    clashing = tuple(clashes(moving.columns[i]) for i in columns)
-    places = moving.places
-    return Pair(line, line, False, (), downbeats, held, places, clashing)
+    rows = zip(_columns_of_notes(moving), moving.places, held)
+    line = moving.lines[moving.mover]
+    return MovingLine(
+        tuple(
+            LineNote(pitch, *place, tied, clashes(moving.columns[i]))
+            for pitch, (i, place, tied) in zip(line, rows)
+        )
+    )
 
 
 def _at_columns(*checks: Callable) -> Callable:
@@ -49,14 +55,14 @@ def _at_columns(*checks: Callable) -> Callable:
 
     def check(moving: Moving) -> Iterator[int]:
         """The chords at which any of the checks fails."""
-        pair, columns = solo(moving), _columns_of_notes(moving)
+        line, columns = solo(moving), _columns_of_notes(moving)
         for each in checks:
-            yield from (columns[i] for i in each(pair))
+            yield from (columns[i] for i in each(line))
 
     return check
 
 
-def resolution_taken(chord: tuple[Pitch, ...], mover: int) -> bool:
+def resolution_taken(chord: Sequence[Pitch], mover: int) -> bool:
     """Q6: whether another voice already has the note a suspension resolves to.
 
     The lowest voice an octave or more below is allowed, as in a 9-8.
@@ -83,9 +89,9 @@ def _resolution(moving: Moving, i: int) -> int | None:
 
 def crowded_resolution(moving: Moving) -> Iterator[int]:
     """Q6."""
-    pair = solo(moving)
+    line = solo(moving)
     for at, i in enumerate(_columns_of_notes(moving)):
-        if pair.downbeats[at] and pair.held[at] and pair.clashes[at]:
+        if line.downbeats[at] and line.held[at] and line.clashes[at]:
             j = _resolution(moving, i)
             if j is not None and resolution_taken(moving.columns[j], moving.mover):
                 yield i
@@ -114,11 +120,14 @@ def _chord_rule(spec: tuple[str, str], check, prefix_safe: bool = True) -> Rule:
     return Rule(*spec, Scope.SONORITY, check, prefix_safe)
 
 
-def _held_rules(*own: Rule) -> tuple[Rule, ...]:
+def _held_rules(*own: Rule) -> Sequence[Rule]:
     """The rules both species share, with those of one."""
     return own + (
         _chord_rule(("X7", "unison struck on a first beat"), struck_unison),
         _chord_rule(("V6", "lowest voice is not on the final"), bass_off_final, False),
+        _chord_rule(
+            ("V6", "lowest voice does not enter on the final"), entry_off_final
+        ),
         _chord_rule(("V7", "bad first chord"), bad_opening),
         _chord_rule(("V8", "bad last chord"), bad_ending, False),
         _chord_rule(("V9", "no voice makes the cadence"), no_cadence, False),

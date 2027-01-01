@@ -1,6 +1,6 @@
 """Validation of three voices: all in whole notes, or one of them moving."""
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from itertools import combinations
 
 from counterpoint.model import Exercise, Violation, sung
@@ -65,7 +65,7 @@ def _report(rules, subject: object, where: tuple) -> Iterator[Violation]:
 
 
 def line_violations(
-    exercise: Exercise, cantus: tuple[Rule, ...], others: tuple[Rule, ...]
+    exercise: Exercise, cantus: Sequence[Rule], others: Sequence[Rule]
 ) -> Iterator[Violation]:
     """Apply single-line rules; new voices may end on a raised 3rd."""
     for index, voice in enumerate(exercise.voices):
@@ -76,7 +76,7 @@ def line_violations(
         yield from _report(cantus if is_cantus else others, line, where)
 
 
-def _keep(rules: tuple[Rule, ...], prefix_only: bool) -> tuple[Rule, ...]:
+def _keep(rules: Sequence[Rule], prefix_only: bool) -> Sequence[Rule]:
     """Drop the rules that cannot judge an unfinished exercise."""
     return tuple(r for r in rules if r.prefix_safe or not prefix_only)
 
@@ -109,14 +109,22 @@ def _held_style(exercise: Exercise, prefix_only: bool) -> Iterator[Violation]:
     yield from _report(rules, chords_of(exercise), where)
 
 
-def rule_violations(
-    exercise: Exercise, cantus_rules: tuple[Rule, ...], prefix_only: bool
+def melodic_violations(
+    exercise: Exercise, cantus_rules: Sequence[Rule], prefix_only: bool
 ) -> Iterator[Violation]:
-    """Every broken rule among three aligned voices."""
-    chord_rules, duo_rules, extra = _rule_sets(exercise)
+    """Broken single-line rules, which need no alignment between the voices."""
+    extra = _rule_sets(exercise)[2]
     cantus = _keep(cantus_rules, prefix_only)
     others = _keep(MELODY_RULES + extra, prefix_only)
     yield from line_violations(exercise, cantus, others)
+
+
+def rule_violations(
+    exercise: Exercise, cantus_rules: Sequence[Rule], prefix_only: bool
+) -> Iterator[Violation]:
+    """Every broken rule among three aligned voices."""
+    chord_rules, duo_rules, _ = _rule_sets(exercise)
+    yield from melodic_violations(exercise, cantus_rules, prefix_only)
     where = (0, 1, 2), timeline(exercise).measures
     rules = _keep(chord_rules, prefix_only)
     yield from _report(rules, chords_of(exercise), where)

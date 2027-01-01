@@ -74,7 +74,7 @@ def test_fourth_species_is_valid_and_suspended(mode: Mode, below: bool) -> None:
     assert ties >= len(made.cantus.notes) - 4
     assert parse_exercise(format_exercise(made)) == made
     pair, _ = pair_of(made, made.counterpoint_indexes[0])
-    clashes = zip(pair.upper, pair.lower, pair.held)
+    clashes = zip(pair.upper, pair.lower, pair.line.held)
     assert any(held and dissonance((up, low)) for up, low, held in clashes)
 
 

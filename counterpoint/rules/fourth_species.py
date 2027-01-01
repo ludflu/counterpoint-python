@@ -7,43 +7,41 @@ from counterpoint.rules.base import Rule, Scope
 from counterpoint.rules.cantus import repeated
 from counterpoint.rules.first_species import (
     SHARED_RULES,
-    Pair,
-    dissonance,
     inner_unison,
     parallel_run,
     vertical,
 )
+from counterpoint.rules.voices import CounterpointPair, MovingLine, VoicePair, on_line
 
 
-def _dissonances(pair: Pair) -> Iterator[int]:
-    """Every position where the counterpoint clashes."""
-    judged = pair.clashes or map(dissonance, zip(pair.upper, pair.lower))
-    return (i for i, clash in enumerate(judged) if clash)
+def _dissonances(line: MovingLine) -> Iterator[int]:
+    """Every note that clashes."""
+    return (i for i, clash in enumerate(line.clashes) if clash)
 
 
-def dissonant_upbeat(pair: Pair) -> Iterator[int]:
+def dissonant_upbeat(line: MovingLine) -> Iterator[int]:
     """F2."""
-    return (i for i in _dissonances(pair) if not pair.downbeats[i])
+    return (i for i in _dissonances(line) if not line.downbeats[i])
 
 
-def unresolved_suspension(pair: Pair) -> Iterator[int]:
+def unresolved_suspension(line: MovingLine) -> Iterator[int]:
     """F3: a held dissonance steps down. Its preparation is an upbeat, so F2's."""
-    line = pair.lower if pair.cantus_is_upper else pair.upper
-    for i in _dissonances(pair):
-        judged = pair.downbeats[i] and pair.held[i] and i + 1 < len(line)
-        if judged and interval(line[i], line[i + 1]).steps != -1:
+    pitches = line.pitches
+    for i in _dissonances(line):
+        judged = line.downbeats[i] and line.held[i] and i + 1 < len(pitches)
+        if judged and interval(pitches[i], pitches[i + 1]).steps != -1:
             yield i
 
 
-def struck_dissonance(pair: Pair) -> Iterator[int]:
+def struck_dissonance(line: MovingLine) -> Iterator[int]:
     """F4."""
-    return (i for i in _dissonances(pair) if pair.downbeats[i] and not pair.held[i])
+    return (i for i in _dissonances(line) if line.downbeats[i] and not line.held[i])
 
 
-def weak_suspension(pair: Pair) -> Iterator[int]:
+def weak_suspension(pair: CounterpointPair) -> Iterator[int]:
     """P14: a 2nd resolving to a unison above, or a 7th to an octave below."""
     gaps = vertical(pair)
-    for i in _dissonances(pair):
+    for i in _dissonances(pair.line):
         if not (pair.downbeats[i] and i + 1 < len(gaps)):
             continue
         before, after = gaps[i].number, gaps[i + 1].number
@@ -52,21 +50,26 @@ def weak_suspension(pair: Pair) -> Iterator[int]:
             yield i
 
 
-def upbeat_parallels(pair: Pair) -> Iterator[int]:
+def upbeat_parallels(pair: VoicePair) -> Iterator[int]:
     """C9, counted on upbeats."""
     return parallel_run(pair, tuple(not down for down in pair.downbeats))
 
 
 FOURTH_SPECIES_LINE_RULES = (Rule("F8", "repeated note", Scope.LINE, repeated),)
 FOURTH_SPECIES_RULES = SHARED_RULES + (
-    Rule("F2", "dissonance on an upbeat", Scope.SONORITY, dissonant_upbeat),
+    Rule("F2", "dissonance on an upbeat", Scope.SONORITY, on_line(dissonant_upbeat)),
     Rule(
         "F3",
         "suspension does not step down",
         Scope.SONORITY,
-        unresolved_suspension,
+        on_line(unresolved_suspension),
     ),
-    Rule("F4", "dissonance on a downbeat not tied", Scope.SONORITY, struck_dissonance),
+    Rule(
+        "F4",
+        "dissonance on a downbeat not tied",
+        Scope.SONORITY,
+        on_line(struck_dissonance),
+    ),
     Rule("F7", "unison on a downbeat away from the ends", Scope.PAIR, inner_unison),
 )
 FOURTH_SPECIES_STYLE = (

@@ -30,13 +30,13 @@ EXCEPTIONS |= {
 # Florid: a quarter-note neighbour tone.
 EXCEPTIONS |= {"species5_gap_086b_g": {"L6"}}
 # Three voices, fourth and fifth species: a dissonant upbeat, eighths entered by a
-# leap, three faults in one, and dotted notes.
+# leap, three faults in one, and dotted notes with an opening G# in Phrygian.
 EXCEPTIONS |= {
     "species4_gap_141_d": {"X4"},
     "species5_gap_155_d": {"X5"},
     "species5_gap_156_d": {"X3", "X5", "X8"},
-    "species5_gap_158_e": {"X1"},
-    "species5_gap_159_e": {"X1"},
+    "species5_gap_158_e": {"M1", "X1"},
+    "species5_gap_159_e": {"M1", "X1"},
 }
 SOLUTIONS = sorted(FUX.glob("species*.txt"))
 

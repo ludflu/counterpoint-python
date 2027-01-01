@@ -40,7 +40,7 @@ Intervals include their compounds unless a rule says otherwise.
 | C1 | One whole note against each cantus firmus note. | pair | Fux |
 | C2 | Every vertical interval is consonant: unison, 3rd, perfect 5th, 6th or octave. A 4th above the lowest voice is dissonant. | sonority | Fux |
 | C3 | Begins on a perfect consonance. Below the cantus firmus, only a unison or octave. | pair | Fux |
-| C4 | Ends on a unison or octave, reached by step in contrary motion: a major 6th expanding to an octave, or a minor 3rd closing to a unison (or its compound). In Dorian, Mixolydian and Aeolian this needs a raised note (C♯, F♯, G♯). | pair | Fux |
+| C4 | Ends on a unison or octave, reached by step in contrary motion: a major 6th expanding to an octave, or a minor 3rd closing to a unison (or its compound). If the voices have crossed, the one sounding higher counts as the upper. In Dorian, Mixolydian and Aeolian this needs a raised note (C♯, F♯, G♯). | pair | Fux |
 | C5 | A perfect consonance is never approached in similar motion. This covers parallel and direct 5ths and octaves. | pair | Fux |
 | C6 | Unisons appear only on the first and last notes. | pair | Fux / Modern |
 | C9 | No more than three 3rds, or three 6ths, in a row. | pair | Modern |
@@ -220,7 +220,7 @@ These replace C2 to C6 and C9:
 | V3 | No parallel 5ths or octaves. | pair | Fux | never |
 | V4 | Similar motion into a 5th or octave is allowed only if the upper voice of that pair moves by step. | pair | Fux / Modern | 16 of 17 cases |
 | V5 | No two voices share a unison except on the first and last notes. | pair | Fux | never |
-| V6 | The lowest voice begins and ends on the final. | sonority | Fux | 16 of 16 |
+| V6 | The lowest voice begins and ends on the final. A voice that rests first and enters below the others enters on the final. | sonority | Fux | 16 of 16 |
 | V7 | The first chord may contain the 3rd and 5th above the final. | sonority | Fux | 13 have a 3rd |
 | V8 | The last chord may contain the 5th or a major 3rd, never a minor 3rd. The 3rd is raised where needed (an exception to M1). | sonority | Fux | 6 contain one |
 | V9 | One other voice makes the two-voice cadence (C4) with the cantus firmus. | pair | Fux | 16 of 16 |
@@ -248,7 +248,7 @@ The three-voice first species rules (V1 to V9) carry over, changed as follows.
 |----|------|-------|--------|-----|
 | W1 | The moving voice has 2 (or 4) notes to a measure and ends on a whole note. It may begin with a half (or quarter) rest. | pair | Fux | 13 of 13 |
 | W2 | V1 and V2 apply on every first beat. | sonority | Fux | always, except W4 |
-| W3 | Off the first beat, a dissonance is a passing tone, or in third species a cambiata. | sonority | Fux | all but 2 |
+| W3 | Off the first beat, a dissonance (a note that breaks V1 or V2) is a passing tone, or in third species a cambiata. | sonority | Fux | all but 2 |
 | W4 | Second species only: in the penultimate measure the moving voice may hold a note over the barline as a dissonance (a suspension), then step down. | sonority | Fux | 6 of 9 |
 | W5 | V3 and V4 apply between consecutive notes. | pair | Fux | no parallels |
 | W6 | A unison may fall off the first beat, but not on an inner first beat. | pair | Fux | never |
@@ -320,5 +320,5 @@ Left out: dotted notes, and two voices moving at once.
 | 141 | X4 | Three voices: a dissonant upbeat in fourth species. |
 | 155 | X5 | Three voices: eighths entered by a leap of a 3rd. |
 | 156 | X3, X5, X8 | Three voices: a repeated quarter and an irregular resolution. |
-| 158 | X1 | Three voices: dotted notes. |
-| 159 | X1 | Three voices: dotted notes. |
+| 158 | M1, X1 | Three voices: dotted notes, and an opening G♯ in Phrygian. |
+| 159 | M1, X1 | Three voices: dotted notes, and an opening G♯ in Phrygian. |

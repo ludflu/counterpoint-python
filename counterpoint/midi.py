@@ -1,5 +1,6 @@
 """Turn an exercise into a standard MIDI file."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from counterpoint.model import Exercise, Voice
@@ -90,7 +91,7 @@ def _track(events: list[Event]) -> bytes:
     return b"MTrk" + len(body).to_bytes(4, "big") + body
 
 
-def _voice_names(voices: int, instruments: tuple[str, ...]) -> tuple[str, ...]:
+def _voice_names(voices: int, instruments: Sequence[str]) -> Sequence[str]:
     """One instrument per voice: all piano unless they are named."""
     names = instruments or ("piano",) * voices
     if len(names) != voices:
@@ -111,7 +112,7 @@ def _tempo_event(tempo: int) -> Event:
 
 
 def to_midi(
-    exercise: Exercise, tempo: int = DEFAULT_TEMPO, instruments: tuple[str, ...] = ()
+    exercise: Exercise, tempo: int = DEFAULT_TEMPO, instruments: Sequence[str] = ()
 ) -> bytes:
     """A single-track MIDI file with each voice on its own channel."""
     events = [_tempo_event(tempo)]

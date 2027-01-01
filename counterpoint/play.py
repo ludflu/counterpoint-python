@@ -2,6 +2,7 @@
 
 import shutil
 import subprocess
+from collections.abc import Sequence
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -10,7 +11,7 @@ from counterpoint.model import Exercise
 
 
 def play(
-    exercise: Exercise, tempo: int = DEFAULT_TEMPO, instruments: tuple[str, ...] = ()
+    exercise: Exercise, tempo: int = DEFAULT_TEMPO, instruments: Sequence[str] = ()
 ) -> None:
     """Sound an exercise and wait for it to finish."""
     if not shutil.which("timidity"):

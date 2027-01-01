@@ -1,5 +1,6 @@
 """Fifth species: choose a rhythm, then search for pitches that fit it."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from random import Random
@@ -36,7 +37,7 @@ class Slot:
     tied: bool = False
 
 
-Rhythm = tuple[Slot, ...]
+Rhythm = Sequence[Slot]
 
 
 def _names(count: int, rng: Random) -> list[str]:
@@ -112,7 +113,7 @@ def cadence_suspended(exercise: Exercise, measures: int) -> bool:
         if measure == penultimate:
             gap = interval(pair.lower[i], pair.upper[i]).steps
             wanted = 1 if pair.cantus_is_upper else 6
-            return pair.held[i] and gap > 0 and gap % 7 == wanted
+            return pair.line.held[i] and gap > 0 and gap % 7 == wanted
     return True
 
 
@@ -150,7 +151,7 @@ def _problem(cantus: Voice, request: Request, rhythm: Rhythm) -> Problem:
     """The search for pitches in one rhythm."""
     fits = _judge(cantus, request, rhythm)
     size = sum(not _held(rhythm, i) for i in range(len(rhythm)))
-    domains: tuple[tuple[Pitch, ...], ...] = domains_for(cantus, request, size)
+    domains: Sequence[Sequence[Pitch]] = domains_for(cantus, request, size)
     return Problem(domains, lambda x: fits(x, True), lambda x: fits(x, False))
 
 

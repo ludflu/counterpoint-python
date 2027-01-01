@@ -4,7 +4,7 @@ Set the three in whole notes, keep a setting that can carry the ending
 suspension, then give one voice its rhythm and search for its pitches.
 """
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, replace
 from functools import partial
 from itertools import combinations
@@ -53,7 +53,7 @@ class Shape:
     required: bool
 
 
-def _chord(frame: Frame, measure: int, pitch: Pitch) -> tuple[Pitch, ...]:
+def _chord(frame: Frame, measure: int, pitch: Pitch) -> Sequence[Pitch]:
     """One measure of the frame with the moving voice on a given pitch."""
     return tuple(
         pitch if j == frame.mover else voice.pitches[measure]
@@ -61,7 +61,7 @@ def _chord(frame: Frame, measure: int, pitch: Pitch) -> tuple[Pitch, ...]:
     )
 
 
-def _register(frame: Frame) -> tuple[Pitch, ...]:
+def _register(frame: Frame) -> Sequence[Pitch]:
     """The natural pitches near the line the moving voice replaces."""
     steps = [p.step for p in frame.whole.voices[frame.mover].pitches]
     ceiling = max(p.step for p in frame.whole.cantus.pitches) + CEILING
@@ -86,7 +86,7 @@ def can_hold(frame: Frame) -> bool:
     return any(_carries(frame, pitch) for pitch in _register(frame))
 
 
-def _domains(frame: Frame, size: int) -> tuple[tuple[Pitch, ...], ...]:
+def _domains(frame: Frame, size: int) -> Sequence[Sequence[Pitch]]:
     """Candidate pitches for the free notes, with sharps near the end."""
     plain = _register(frame)
     domains = [plain] * size

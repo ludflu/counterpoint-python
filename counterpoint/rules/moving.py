@@ -1,6 +1,6 @@
 """Three voices with one moving: rules W2, W3, W4, W6 and W7."""
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 
 from counterpoint.pitch import Pitch
@@ -16,7 +16,9 @@ from counterpoint.rules.three_voices import (
     bad_opening,
     bass_off_final,
     leap_into_perfect,
+    lowest,
     no_cadence,
+    off_final,
     parallel_perfects,
     upper_clash,
 )
@@ -28,14 +30,14 @@ class Moving(Chords):
 
     mover: int
     species: int
-    positions: tuple[int | None, ...]
-    downbeats: tuple[bool, ...]
-    tied: tuple[bool, ...]
+    positions: Sequence[int | None]
+    downbeats: Sequence[bool]
+    tied: Sequence[bool]
     # (eighth of the measure, length in eighths) of each note of the mover.
-    places: tuple[tuple[int, int], ...] = ()
+    places: Sequence[tuple[int, int]] = ()
 
 
-def _clashes(chord: tuple[Pitch, ...]) -> bool:
+def _clashes(chord: Sequence[Pitch]) -> bool:
     """V1 or V2 broken."""
     return dissonance(chord) or upper_clash(chord)
 
@@ -66,7 +68,7 @@ def _excused(moving: Moving, at: int) -> bool:
     line = moving.lines[moving.mover]
     if at == len(line) - 1 or is_passing(line, at):
         return True
-    after_downbeat = moving.species == 3 and moving.positions.index(at) > 0
+    after_downbeat = moving.species == 3 and at > 0
     second_beat = after_downbeat and moving.downbeats[moving.positions.index(at) - 1]
     return second_beat and follows_cambiata(line, at)
 
@@ -75,8 +77,16 @@ def stray_dissonance(moving: Moving) -> Iterator[int]:
     """W3."""
     for i, chord in enumerate(moving.columns):
         off_beat = not moving.downbeats[i]
-        if off_beat and dissonance(chord) and not _excused(moving, moving.positions[i]):
+        if off_beat and _clashes(chord) and not _excused(moving, moving.positions[i]):
             yield i
+
+
+def entry_off_final(moving: Moving) -> Iterator[int]:
+    """V6: a voice that rests first and enters lowest enters on the final."""
+    i = next(i for i, at in enumerate(moving.positions) if at is not None)
+    chord, first = moving.columns[i], moving.lines[moving.mover][0]
+    if i and lowest(chord) == first and off_final(chord, moving.mode):
+        yield i
 
 
 def repeated_note(line: Line) -> Iterator[int]:
@@ -96,6 +106,7 @@ MOVING_CHORD_RULES = (
     _chord_rule(("W2", "dissonance on a first beat"), first_beat_clash, False),
     _chord_rule(("W3", "dissonance is not a passing tone"), stray_dissonance),
     _chord_rule(("V6", "lowest voice is not on the final"), bass_off_final, False),
+    _chord_rule(("V6", "lowest voice does not enter on the final"), entry_off_final),
     _chord_rule(("V7", "bad first chord"), bad_opening),
     _chord_rule(("V8", "bad last chord"), bad_ending, False),
     _chord_rule(("V9", "no voice makes the cadence"), no_cadence, False),

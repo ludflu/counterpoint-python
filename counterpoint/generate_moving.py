@@ -1,5 +1,6 @@
 """Three voices with one moving: set them in whole notes, then set one in motion."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from fractions import Fraction
 from functools import partial
@@ -49,7 +50,7 @@ class Motion:
         return self.size - 4
 
 
-def _voice(motion: Motion, line: tuple[Pitch, ...]) -> Voice:
+def _voice(motion: Motion, line: Sequence[Pitch]) -> Voice:
     """The moving voice, as far as it has been chosen."""
     value = Fraction(1, PER_MEASURE[motion.species])
     notes = [Note(pitch, value) for pitch in line]
@@ -62,7 +63,7 @@ def _voice(motion: Motion, line: tuple[Pitch, ...]) -> Voice:
     return Voice(tuple(notes), rest, motion.species)
 
 
-def _assemble(motion: Motion, line: tuple[Pitch, ...]) -> Exercise:
+def _assemble(motion: Motion, line: Sequence[Pitch]) -> Exercise:
     """The frame with its moving voice, cut to the measures reached."""
     part = _voice(motion, line)
     reached = int(part.onsets[-1]) + 1
@@ -77,7 +78,7 @@ def _measure(motion: Motion, i: int) -> int:
     return (i + skipped) // PER_MEASURE[motion.species]
 
 
-def letters_for(mode: Mode, left: int) -> tuple[str | None, ...]:
+def letters_for(mode: Mode, left: int) -> Sequence[str | None]:
     """The letters that may be sharpened with this many measures to go."""
     if left == 0:
         return (mode.raised_third,)
@@ -99,7 +100,7 @@ def _usable(motion: Motion, i: int, pitch: Pitch) -> bool:
     return suspended or not (dissonance(chord) or upper_clash(chord))
 
 
-def _domain(motion: Motion, i: int) -> tuple[Pitch, ...]:
+def _domain(motion: Motion, i: int) -> Sequence[Pitch]:
     """Candidate pitches for one note of the moving voice."""
     # Stay near the register of the whole-note line being replaced.
     steps = [p.step for p in motion.frame.voices[motion.mover].pitches]
@@ -110,7 +111,7 @@ def _domain(motion: Motion, i: int) -> tuple[Pitch, ...]:
     return tuple(p for p in options if _usable(motion, i, p))
 
 
-def _chord(motion: Motion, pitch: Pitch) -> tuple[Pitch, ...]:
+def _chord(motion: Motion, pitch: Pitch) -> Sequence[Pitch]:
     """The next-to-last measure, with the moving voice on the given pitch."""
     m = motion.measures - 2
     return tuple(
@@ -119,7 +120,7 @@ def _chord(motion: Motion, pitch: Pitch) -> tuple[Pitch, ...]:
     )
 
 
-def _suspension_due(motion: Motion, line: tuple[Pitch, ...]) -> bool:
+def _suspension_due(motion: Motion, line: Sequence[Pitch]) -> bool:
     """When asked for a suspension, whether it is made and resolves cleanly."""
     at = motion.held
     if not motion.suspend or len(line) not in (at + 2, at + 3):
@@ -130,7 +131,7 @@ def _suspension_due(motion: Motion, line: tuple[Pitch, ...]) -> bool:
     return line[at] == line[at + 1] and dissonance(chord)
 
 
-def _allowed(motion: Motion, line: tuple[Pitch, ...]) -> bool:
+def _allowed(motion: Motion, line: Sequence[Pitch]) -> bool:
     """No broken rule or avoided preference involving the moving voice."""
     unfinished = len(line) < motion.size
     if not _suspension_due(motion, line):

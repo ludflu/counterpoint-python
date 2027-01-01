@@ -1,6 +1,6 @@
 """Three-voice first species rules V1 to V9."""
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 
 from counterpoint.model import Mode
@@ -8,26 +8,26 @@ from counterpoint.pitch import Pitch, interval
 from counterpoint.rules.base import Rule, Scope
 from counterpoint.rules.first_species import (
     PARALLELS_RULE,
-    Pair,
-    bad_cadence,
     crossed,
     dissonance,
+    is_cadence,
     too_far_apart,
     vertical,
 )
 from counterpoint.rules.melody import moves
+from counterpoint.rules.voices import VoicePair
 
-Chord = tuple[Pitch, ...]
+Chord = Sequence[Pitch]
 
 
 @dataclass(frozen=True)
 class Chords:
     """The voices in written order, and the chord sounding at each moment."""
 
-    lines: tuple[tuple[Pitch, ...], ...]
+    lines: Sequence[Sequence[Pitch]]
     cantus_index: int
     mode: Mode
-    columns: tuple[Chord, ...]
+    columns: Sequence[Chord]
 
 
 def lowest(chord: Chord) -> Pitch:
@@ -103,10 +103,8 @@ def bad_ending(chords: Chords) -> Iterator[int]:
 def _cadences(chords: Chords, other: int) -> bool:
     """Whether a voice makes the two-voice cadence with the cantus firmus."""
     top, bottom = sorted((other, chords.cantus_index))
-    cantus_is_upper = top == chords.cantus_index
     ends = chords.lines[top][-2:], chords.lines[bottom][-2:]
-    pair = Pair(*ends, cantus_is_upper, (), ())
-    return not list(bad_cadence(pair))
+    return is_cadence(*ends)
 
 
 def no_cadence(chords: Chords) -> Iterator[int]:
@@ -116,7 +114,7 @@ def no_cadence(chords: Chords) -> Iterator[int]:
         yield len(chords.columns) - 1
 
 
-def parallel_perfects(pair: Pair) -> Iterator[int]:
+def parallel_perfects(pair: VoicePair) -> Iterator[int]:
     """V3."""
     gaps = vertical(pair)
     for i, (up, low) in enumerate(zip(moves(pair.upper), moves(pair.lower))):
@@ -125,7 +123,7 @@ def parallel_perfects(pair: Pair) -> Iterator[int]:
             yield i + 1
 
 
-def leap_into_perfect(pair: Pair) -> Iterator[int]:
+def leap_into_perfect(pair: VoicePair) -> Iterator[int]:
     """V4: similar motion into a perfect consonance with the higher voice leaping."""
     gaps = vertical(pair)
     for i, both in enumerate(zip(moves(pair.upper), moves(pair.lower))):
@@ -136,7 +134,7 @@ def leap_into_perfect(pair: Pair) -> Iterator[int]:
             yield i + 1
 
 
-def shared_unison(pair: Pair) -> Iterator[int]:
+def shared_unison(pair: VoicePair) -> Iterator[int]:
     """V5."""
     for i in range(1, len(pair.upper) - 1):
         if pair.upper[i].midi == pair.lower[i].midi:

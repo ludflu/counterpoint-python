@@ -1,19 +1,19 @@
 """Seeded backtracking over one choice of pitch per position."""
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from random import Random
 
 from counterpoint.pitch import Pitch
 
-Line = tuple[Pitch, ...]
+Line = Sequence[Pitch]
 
 
 @dataclass(frozen=True)
 class Problem:
     """Candidate pitches per position, with tests for openings and whole lines."""
 
-    domains: tuple[tuple[Pitch, ...], ...]
+    domains: Sequence[Sequence[Pitch]]
     viable: Callable[[Line], bool]
     complete: Callable[[Line], bool]
     distance: Callable[[object, object], int] | None = None

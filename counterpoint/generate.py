@@ -1,6 +1,6 @@
 """Rule-driven generation of cantus firmi and counterpoints."""
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from itertools import combinations
@@ -39,7 +39,7 @@ class Request:
     species: int = 1
 
 
-def naturals(low: int, high: int, mode: Mode) -> tuple[Pitch, ...]:
+def naturals(low: int, high: int, mode: Mode) -> Sequence[Pitch]:
     """The pitches usable between two diatonic steps."""
     plain = [Pitch(step) for step in range(low, high + 1)]
     if mode.allows_b_flat:
@@ -114,14 +114,14 @@ def _size(cantus: Voice, species: int) -> int:
     return PER_MEASURE[species] * (length - 1) + 1 - rests
 
 
-def _sharpened(options: tuple[Pitch, ...], letter: str | None) -> tuple[Pitch, ...]:
+def _sharpened(options: Sequence[Pitch], letter: str | None) -> Sequence[Pitch]:
     """The options plus the raised form of one letter."""
     return options + tuple(Pitch(p.step, 1) for p in options if p.letter == letter)
 
 
 def domains_for(
     cantus: Voice, request: Request, size: int
-) -> tuple[tuple[Pitch, ...], ...]:
+) -> Sequence[Sequence[Pitch]]:
     """Candidate pitches for each note of the counterpoint."""
     steps = [p.step for p in cantus.pitches]
     low, high = min(steps), max(steps) + 11

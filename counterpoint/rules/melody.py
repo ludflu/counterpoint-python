@@ -1,6 +1,6 @@
 """Melodic rules and preferences, applied to single lines."""
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from itertools import pairwise
 
@@ -23,12 +23,12 @@ class Line:
     final_third: bool = False
 
 
-def moves(pitches: tuple[Pitch, ...]) -> tuple[Interval, ...]:
+def moves(pitches: Sequence[Pitch]) -> Sequence[Interval]:
     """The melodic intervals of a line."""
     return tuple(interval(a, b) for a, b in pairwise(pitches))
 
 
-def _leads_up(pitches: tuple[Pitch, ...], i: int, alter: int) -> bool:
+def _leads_up(pitches: Sequence[Pitch], i: int, alter: int) -> bool:
     """Whether the next note is a step higher with the given alteration."""
     after = pitches[i + 1 : i + 2]
     return bool(after) and after[0] == Pitch(pitches[i].step + 1, alter)
@@ -120,7 +120,7 @@ def bad_leap_chain(line: Line) -> Iterator[int]:
             yield i + 2
 
 
-def turning_points(pitches: tuple[Pitch, ...]) -> tuple[int, ...]:
+def turning_points(pitches: Sequence[Pitch]) -> Sequence[int]:
     """Positions of the ends of a line and of each change of direction."""
     ways = [(i, m.direction) for i, m in enumerate(moves(pitches)) if m.direction]
     turns = [i for (_, a), (i, b) in pairwise(ways) if a != b]

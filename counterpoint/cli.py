@@ -3,6 +3,7 @@
 import argparse
 import random
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 
 from counterpoint.generate import (
@@ -31,7 +32,7 @@ def _tempo(text: str) -> int:
     return value
 
 
-def _instruments(text: str) -> tuple[str, ...]:
+def _instruments(text: str) -> Sequence[str]:
     """A comma-separated list of known instruments."""
     names = tuple(text.split(","))
     if unknown := [name for name in names if name not in INSTRUMENTS]:
