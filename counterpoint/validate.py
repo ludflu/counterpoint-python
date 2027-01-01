@@ -4,13 +4,18 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from fractions import Fraction
 
-from counterpoint.model import Exercise, Mode, Violation, Voice
+from counterpoint.model import Exercise, Mode, Violation, Voice, sung
 from counterpoint.rules.base import Rule
 from counterpoint.rules.cantus import CANTUS_RULES
 from counterpoint.rules.first_species import (
     HARMONY_RULES,
     HARMONY_STYLE,
     PARALLELS_RULE,
+)
+from counterpoint.rules.fourth_species import (
+    FOURTH_SPECIES_LINE_RULES,
+    FOURTH_SPECIES_RULES,
+    FOURTH_SPECIES_STYLE,
 )
 from counterpoint.rules.melody import MELODY_RULES, MELODY_STYLE, Line
 from counterpoint.rules.second_species import (
@@ -40,16 +45,23 @@ RULES = RuleSet(
         1: MELODY_RULES,
         2: MELODY_RULES + SECOND_SPECIES_LINE_RULES,
         3: MELODY_RULES + THIRD_SPECIES_LINE_RULES,
+        4: MELODY_RULES + FOURTH_SPECIES_LINE_RULES,
     },
-    {1: HARMONY_RULES, 2: SECOND_SPECIES_RULES, 3: THIRD_SPECIES_RULES},
+    {
+        1: HARMONY_RULES,
+        2: SECOND_SPECIES_RULES,
+        3: THIRD_SPECIES_RULES,
+        4: FOURTH_SPECIES_RULES,
+    },
 )
 STYLE = RuleSet(
     MELODY_STYLE,
-    {species: MELODY_STYLE for species in (1, 2, 3)},
+    {species: MELODY_STYLE for species in (1, 2, 3, 4)},
     {
         1: HARMONY_STYLE,
         2: HARMONY_STYLE + (PARALLELS_RULE,),
         3: HARMONY_STYLE + (PARALLELS_RULE,),
+        4: HARMONY_STYLE + FOURTH_SPECIES_STYLE,
     },
 )
 
@@ -65,8 +77,9 @@ def _line_violations(exercise: Exercise, rules: RuleSet) -> Iterator[Violation]:
     """Apply the rules for single lines to each voice."""
     for index, voice in enumerate(exercise.voices):
         is_cantus = index == exercise.cantus_index
-        line = Line(voice, exercise.mode, is_cantus)
-        where = (index,), tuple(int(onset) for onset in voice.onsets)
+        heard = sung(voice)
+        line = Line(heard, exercise.mode, is_cantus)
+        where = (index,), tuple(int(onset) for onset in heard.onsets)
         for rule in rules.cantus if is_cantus else rules.lines[voice.species]:
             yield from _report(rule, line, where)
 
@@ -84,16 +97,25 @@ def _rhythms(species: int, length: int) -> list[tuple[Fraction, list]]:
     whole = Fraction(1)
     if species == 1:
         return [(Fraction(0), [whole] * length)]
-    per_measure = 2 if species == 2 else 4
+    per_measure = 4 if species == 3 else 2
     value = whole / per_measure
     moving = [value] * (per_measure * (length - 1))
-    return [(Fraction(0), [*moving, whole]), (value, [*moving[1:], whole])]
+    rested = (value, [*moving[1:], whole])
+    return [rested] if species == 4 else [(Fraction(0), [*moving, whole]), rested]
+
+
+def _may_tie(voice: Voice, onset: Fraction, length: int) -> bool:
+    """Whether a note starting then may be held: W4, or F1's upbeats."""
+    half = Fraction(1, 2)
+    if voice.species == 4:
+        return onset % 1 == half and onset < length - 2
+    return onset == length - 3 + half
 
 
 def _bad_ties(voice: Voice, length: int, suspends: bool) -> bool:
-    """Whether any tie is other than the one W4 allows."""
+    """Whether any tie is other than those W4 and F1 allow."""
     for i, note in enumerate(voice.notes):
-        allowed = suspends and voice.onsets[i] == length - 3 + Fraction(1, 2)
+        allowed = suspends and _may_tie(voice, voice.onsets[i], length)
         after = voice.pitches[i + 1 : i + 2]
         if note.tied and not (allowed and after in ((), (note.pitch,))):
             return True
@@ -113,10 +135,10 @@ def _partial_fit(voice: Voice, length: int) -> bool:
 
 
 def _rhythm_rule(exercise: Exercise, species: int) -> str:
-    """The id of the rhythm rule: C1, S1 or T1, or W1 among three voices."""
+    """The id of the rhythm rule: C1, S1, T1 or F1, or W1 among three voices."""
     if len(exercise.voices) == 3 and species > 1:
         return "W1"
-    return {1: "C1", 2: "S1", 3: "T1"}[species]
+    return {1: "C1", 2: "S1", 3: "T1", 4: "F1"}[species]
 
 
 def _misaligned(exercise: Exercise, prefix_only: bool) -> Iterator[Violation]:
@@ -124,7 +146,8 @@ def _misaligned(exercise: Exercise, prefix_only: bool) -> Iterator[Violation]:
     length = len(exercise.cantus.notes)
     for index in exercise.counterpoint_indexes:
         voice = exercise.voices[index]
-        suspends = len(exercise.voices) == 3 and voice.species == 2
+        trio = len(exercise.voices) == 3
+        suspends = voice.species == (2 if trio else 4)
         partial = prefix_only and _partial_fit(voice, length)
         if not (partial if prefix_only else _fits(voice, length, suspends)):
             rule = _rhythm_rule(exercise, voice.species)

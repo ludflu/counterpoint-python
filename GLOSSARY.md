@@ -86,6 +86,12 @@ _Avoid_: Changing note
 **Suspension**:
 A note held over the barline so that it becomes a dissonance, then resolved down by step.
 
+**Preparation**:
+The consonance that sounds a note before it is held into a suspension.
+
+**Resolution**:
+The consonance a suspension steps down to.
+
 ## Judging
 
 **Violation**:

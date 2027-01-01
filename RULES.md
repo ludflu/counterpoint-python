@@ -1,6 +1,6 @@
 # Rules
 
-**Status: first and second species approved and built. Third species approved and built. Three voices in first species approved and built; second and third approved and built. P8 is still unreviewed.**
+**Status: first and second species approved and built. Third species approved and built. Fourth species (two voices) approved and built. Three voices in first species approved and built; second and third approved and built. P8 is still unreviewed.**
 
 Source column:
 
@@ -128,6 +128,40 @@ M4, M5, M6, C7 and C8 stay preferences that the generator never breaks.
 
 Left out on purpose: **neighbour tones** and the **double neighbour**. Later
 pedagogy allows both, but Fux uses neither in these solutions.
+
+## Fourth species
+
+Half notes tied over the barline, two voices. Rules carry over from first species
+unless changed here. "Downbeat" is the first half of a measure and "upbeat" the
+second. A **suspension** is a dissonant downbeat held over from the upbeat before.
+The Fux column counts his 6 two-voice fourth species solutions, measured before
+these rules were written.
+
+| ID | Rule | Scope | Source | Fux |
+|----|------|-------|--------|-----|
+| F1 | A half rest, then two half notes against each cantus firmus note, ending on a whole note. An upbeat may be tied to the next downbeat. Replaces C1. | pair | Fux | 6 of 6 |
+| F2 | Upbeats are consonant. | sonority | Fux | always |
+| F3 | A dissonant downbeat is a suspension: tied from a consonance, then moving down by step to a consonance. Narrows C2. | sonority | Fux | all 28 dissonances |
+| F4 | A tie may be broken only where the downbeat is consonant. | pair | Fux | broken twice |
+| F5 | C3 applies to the first note sounded and C4 to the last upbeat moving to the final note. | pair | Fux | 6 of 6 |
+| F6 | C5 applies between any two consecutive notes. A held note cannot break it, so it matters where a tie is broken. | pair | Fux | never broken |
+| F7 | A unison may fall on an upbeat, but not on an inner downbeat. Replaces C6. | pair | Fux | 4 upbeat, 0 downbeat |
+| F8 | No note is struck twice in a row. Holding it by a tie is not a repeat. | line | Fux | never |
+
+| ID | Preference | Fux |
+|----|------------|-----|
+| P12 | Tie wherever possible, and prefer suspensions to consonant ties. | 28 suspensions, 2 broken ties |
+| P13 | The next-to-last measure has a 7-6 suspension above the cantus firmus, or a 2-3 below. | 6 of 6 |
+| P14 | Avoid suspensions that resolve into a unison from a 2nd above, or an octave from a 7th below. | once, with crossed voices |
+| P15 | Avoid the same perfect consonance on successive upbeats. | he has 8 |
+| C9 | Avoid four 3rds or 6ths in a row on upbeats. Not a rule here. | he does it in 2 |
+
+M4, M5, M6 and C7 stay preferences that the generator never breaks. It lets the
+voices cross (C8) only when no line with every tie kept can be found otherwise,
+and breaks a tie only when crossing does not help either.
+
+Playback: a written whole note sounds as a half note, as in third species, so
+that each suspension and its resolution can be heard.
 
 ## Three voices, first species
 

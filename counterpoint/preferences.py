@@ -1,8 +1,9 @@
-"""Preferences P1 to P11: how good a valid exercise is. Higher is better."""
+"""Preferences P1 to P15: how good a valid exercise is. Higher is better."""
 
+from dataclasses import replace
 from itertools import combinations, pairwise
 
-from counterpoint.model import Exercise, Voice
+from counterpoint.model import Exercise, Voice, sung
 from counterpoint.pitch import Pitch, interval
 from counterpoint.rules.first_species import Pair, vertical
 from counterpoint.rules.melody import moves
@@ -90,10 +91,21 @@ def _cadence_run(pair: Pair) -> bool:
     return not pair.cantus_is_upper and run == [3, 4, 5, 6]
 
 
+def _suspension_score(pair: Pair) -> float:
+    """P12, P13 and P15."""
+    downs = [
+        bool(held and not gap.is_consonant)
+        for gap, held, down in zip(vertical(pair), pair.held, pair.downbeats)
+        if down
+    ]
+    upbeats = replace(pair, downbeats=tuple(not down for down in pair.downbeats))
+    return 3 * _share(downs[:-1]) + downs[-2] - 2 * _repeated_perfects(upbeats)
+
+
 def _species_score(pair: Pair, species: int) -> float:
-    """P9 to P11, which apply to moving counterpoint."""
-    if species == 1:
-        return 0.0
+    """P9 to P15, which apply to moving counterpoint."""
+    if species in (1, 4):
+        return _suspension_score(pair) if species == 4 else 0.0
     cadence = _cadence_fifth(pair) if species == 2 else _cadence_run(pair)
     return cadence - 2 * _repeated_perfects(pair)
 
@@ -136,15 +148,17 @@ def _trio_score(exercise: Exercise) -> float:
     return total
 
 
+def _duet_score(exercise: Exercise, other: int) -> float:
+    """One counterpoint against the cantus firmus."""
+    pair, (upper, lower) = pair_of(exercise, other)
+    voice = exercise.voices[other]
+    total = melody_score(sung(voice)) + _motion_score(pair) + _spacing_score(pair)
+    total += _climax_score(sung(exercise.voices[upper]), sung(exercise.voices[lower]))
+    return total + _species_score(pair, voice.species)
+
+
 def score(exercise: Exercise) -> float:
     """Rank a valid exercise."""
     if len(exercise.voices) == 3:
         return _trio_score(exercise)
-    total = 0.0
-    for other in exercise.counterpoint_indexes:
-        pair, (upper, lower) = pair_of(exercise, other)
-        total += melody_score(exercise.voices[other])
-        total += _motion_score(pair) + _spacing_score(pair)
-        total += _climax_score(exercise.voices[upper], exercise.voices[lower])
-        total += _species_score(pair, exercise.voices[other].species)
-    return total
+    return sum(_duet_score(exercise, i) for i in exercise.counterpoint_indexes)

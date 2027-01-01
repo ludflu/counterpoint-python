@@ -17,6 +17,7 @@ class Pair:
     cantus_is_upper: bool
     measures: tuple[int, ...]
     downbeats: tuple[bool, ...]
+    held: tuple[bool, ...] = ()
 
 
 def vertical(pair: Pair) -> list:
@@ -92,8 +93,13 @@ def crossed(pair: Pair) -> Iterator[int]:
 
 def long_parallels(pair: Pair) -> Iterator[int]:
     """C9, counted on downbeats."""
-    gaps = enumerate(zip(vertical(pair), pair.downbeats))
-    sizes = [(i, gap.number % 7) for i, (gap, down) in gaps if down]
+    return parallel_run(pair, pair.downbeats)
+
+
+def parallel_run(pair: Pair, counted: tuple[bool, ...]) -> Iterator[int]:
+    """Where the counted positions complete four 3rds or 6ths in a row."""
+    gaps = enumerate(zip(vertical(pair), counted))
+    sizes = [(i, gap.number % 7) for i, (gap, wanted) in gaps if wanted]
     for j in range(3, len(sizes)):
         if sizes[j][1] in (2, 5) and len({n for _, n in sizes[j - 3 : j + 1]}) == 1:
             yield sizes[j][0]

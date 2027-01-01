@@ -17,7 +17,8 @@ def pair_of(exercise: Exercise, other: int) -> tuple[Pair, tuple[int, int]]:
     cantus_is_upper = upper == exercise.cantus_index
     lines = (held, voice.pitches) if cantus_is_upper else (voice.pitches, held)
     downbeats = tuple(onset.denominator == 1 for onset in voice.onsets)
-    return Pair(*lines, cantus_is_upper, measures, downbeats), (upper, lower)
+    tied = (False, *(note.tied for note in voice.notes[:-1]))
+    return Pair(*lines, cantus_is_upper, measures, downbeats, tied), (upper, lower)
 
 
 # Onsets are counted in eighths, the shortest note, so that they are integers.

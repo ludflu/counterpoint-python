@@ -131,6 +131,12 @@ BROKEN = [
     ("W3", "121", 1, {2: "E3"}),
     ("W6", "121", 1, {3: "C3"}),
     ("W7", "121", 1, {1: "F3"}),
+    # Fourth species. A tied pair is changed together.
+    ("F2", "073", 0, {2: "E5", 3: "E5"}),
+    ("F3", "073", 0, {4: "E5", 5: "E5"}),
+    ("F4", "073", 0, {9: "E4"}),
+    ("F7", "073", 0, {0: "F4", 1: "F4"}),
+    ("F8", "073", 0, {8: "A4"}),
     ("CF2", "005", 1, {0: "E4"}),
     ("CF3", "005", 1, {9: "C4"}),
     ("CF4", "005", 1, {2: "F4"}),
@@ -166,12 +172,13 @@ def test_truncated_cantus_breaks_cf1() -> None:
 
 
 def test_every_rule_has_a_breaking_case() -> None:
-    """No rule goes untested. C1, S1, T1 and CF1 are tested apart."""
+    """No rule goes untested. C1, S1, T1, F1 and CF1 are tested apart."""
     rules = {"M1", "M2", "M3", "M7", "C2", "C3", "C4", "C5", "C6", "C9"}
     rules |= {"CF2", "CF3", "CF4", "CF5", "S3", "S4", "S8", "S9"}
     rules |= {"T3", "T4", "T8", "T9"}
     rules |= {f"V{i}" for i in range(1, 10)}
     rules |= {"W2", "W3", "W6", "W7"}
+    rules |= {"F2", "F3", "F4", "F7", "F8"}
     assert rules == {rule for rule, *_ in BROKEN}
 
 
@@ -186,6 +193,17 @@ def test_wrong_second_species_rhythm_breaks_s1(rest: str, keep: slice) -> None:
     part = replace(part, rest=parse_voice(f"{rest} C4:w").rest)
     found = validate(replace(original, voices=(part, original.cantus)))
     assert "S1" in {v.rule for v in found}
+
+
+@pytest.mark.parametrize(
+    "changes, dropped", [({1: "B4"}, 0), ({}, 1)], ids=["tie", "no rest"]
+)
+def test_wrong_fourth_species_rhythm_breaks_f1(changes: dict, dropped: int) -> None:
+    """F1: a tie joining two pitches, or a missing opening note."""
+    original = altered(load("073"), 0, changes)
+    part = replace(original.voices[0], notes=original.voices[0].notes[dropped:])
+    found = validate(replace(original, voices=(part, original.cantus)))
+    assert "F1" in {v.rule for v in found}
 
 
 # Former rules, now preferences: (id, {note position: new pitch}) on figure 5.

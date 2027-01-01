@@ -76,6 +76,18 @@ class Voice:
         return tuple(note.pitch for note in self.notes)
 
 
+def sung(voice: Voice) -> Voice:
+    """The voice as heard melodically: each tied pair is one note."""
+    notes: list[Note] = []
+    for note in voice.notes:
+        last = notes[-1] if notes else None
+        if last and last.tied and last.pitch == note.pitch:
+            note = Note(note.pitch, last.duration + note.duration, note.tied)
+            notes.pop()
+        notes.append(note)
+    return Voice(tuple(notes), voice.rest, voice.species)
+
+
 def whole_notes(pitches: tuple[Pitch, ...]) -> Voice:
     """A voice moving in whole notes."""
     return Voice(tuple(Note(p) for p in pitches))

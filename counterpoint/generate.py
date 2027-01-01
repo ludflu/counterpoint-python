@@ -1,7 +1,9 @@
 """Rule-driven generation of cantus firmi and counterpoints."""
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 from fractions import Fraction
+from itertools import combinations
 from random import Random
 
 from counterpoint.model import Exercise, Mode, Note, Voice, whole_notes
@@ -10,11 +12,17 @@ from counterpoint.preferences import melody_score, score
 from counterpoint.search import Line, Problem, solve
 from counterpoint.validate import style_faults, validate, validate_cantus
 
-PER_MEASURE = {1: 1, 2: 2, 3: 4}
+PER_MEASURE = {1: 1, 2: 2, 3: 4, 4: 2}
 CANDIDATES = 20
 # Long lines are slow to find, so third species compares fewer of them.
 THIRD_SPECIES_CANDIDATES = 6
 ATTEMPTS = 120
+# Fourth species: searches with every tie kept, then per choice of broken ties.
+TIED_ATTEMPTS = 30
+# A search this often empty-handed has almost certainly nothing to find.
+GIVE_UP = 4
+BROKEN_ATTEMPTS = 2
+MOST_BROKEN = 2
 
 
 class NoSolution(Exception):
@@ -111,13 +119,14 @@ def _sharpened(options: tuple[Pitch, ...], letter: str | None) -> tuple[Pitch, .
     return options + tuple(Pitch(p.step, 1) for p in options if p.letter == letter)
 
 
-def _domains(cantus: Voice, request: Request) -> tuple[tuple[Pitch, ...], ...]:
+def _domains(
+    cantus: Voice, request: Request, size: int
+) -> tuple[tuple[Pitch, ...], ...]:
     """Candidate pitches for each note of the counterpoint."""
     steps = [p.step for p in cantus.pitches]
     low, high = min(steps), max(steps) + 11
     if request.below:
         low, high = min(steps) - 11, max(steps)
-    size = _size(cantus, request.species)
     domains = [naturals(low, high, request.mode)] * size
     domains[-2] = _sharpened(domains[-2], request.mode.raised_cadence_letter)
     if request.mode is Mode.AEOLIAN and request.species > 1:
@@ -125,17 +134,18 @@ def _domains(cantus: Voice, request: Request) -> tuple[tuple[Pitch, ...], ...]:
     return tuple(domains)
 
 
-def _allowed(exercise: Exercise, partial: bool) -> bool:
+def _allowed(exercise: Exercise, partial: bool, excused: str = "") -> bool:
     """Whether the counterpoint breaks no rule and no avoided preference."""
     mine = exercise.counterpoint_indexes[0]
     if any(mine in v.voices for v in validate(exercise, partial)):
         return False
-    return not any(mine in v.voices for v in style_faults(exercise, partial))
+    faults = style_faults(exercise, partial)
+    return not any(mine in v.voices and v.rule != excused for v in faults)
 
 
 def _counterpoint_problem(cantus: Voice, request: Request) -> Problem:
     """The search for a counterpoint to a given cantus firmus."""
-    domains = _domains(cantus, request)
+    domains = _domains(cantus, request, _size(cantus, request.species))
 
     def allowed(line: Line, partial: bool) -> bool:
         """Judge an opening or a finished line."""
@@ -161,9 +171,104 @@ def _candidates(cantus: Voice, request: Request, rng: Random) -> list[Exercise]:
     return found
 
 
+@dataclass(frozen=True)
+class Ties:
+    """What a fourth species search may do: which ties to break, whether to cross."""
+
+    measures: int
+    broken: frozenset[int] = frozenset()
+    crossing: bool = False
+
+    @property
+    def slots(self) -> int:
+        """How many half and final notes the counterpoint has."""
+        return 2 * self.measures - 2
+
+    def held(self, slot: int) -> bool:
+        """Whether the note in a slot, counted from 0, repeats the one before."""
+        downbeat = slot % 2 == 1 and slot < self.slots - 1
+        return downbeat and (slot + 1) // 2 not in self.broken
+
+
+def _tied_pitches(line: Line, ties: Ties) -> list[Pitch]:
+    """Spread the freely chosen pitches over the slots, as far as they reach."""
+    free, out = iter(line), []
+    for slot in range(ties.slots):
+        pitch = out[-1] if ties.held(slot) else next(free, None)
+        if pitch is None:
+            break
+        out.append(pitch)
+    return out
+
+
+def _suspended(line: Line, ties: Ties) -> Voice:
+    """The fourth species voice for the chosen pitches."""
+    half = Fraction(1, 2)
+    pitches = _tied_pitches(line, ties)
+    notes = [Note(p, half, ties.held(i + 1)) for i, p in enumerate(pitches)]
+    if len(notes) == ties.slots:
+        notes[-1] = Note(pitches[-1])
+    return Voice(tuple(notes), half, 4)
+
+
+def _tied_allowed(cantus: Voice, request: Request, ties: Ties):
+    """The judge of a fourth species line, as openings or finished."""
+    excused = "C8" if ties.crossing else ""
+
+    def allowed(line: Line, partial: bool) -> bool:
+        """Judge an opening or a finished line."""
+        made = _assemble(cantus, _suspended(line, ties), request)
+        return _allowed(made, partial, excused)
+
+    return allowed
+
+
+def _tied_problem(cantus: Voice, request: Request, ties: Ties) -> Problem:
+    """The search for a fourth species line with the given ties."""
+    allowed = _tied_allowed(cantus, request, ties)
+    domains = _domains(cantus, request, ties.measures + len(ties.broken))
+    return Problem(
+        domains, lambda line: allowed(line, True), lambda line: allowed(line, False)
+    )
+
+
+def _tied_solutions(
+    cantus: Voice, request: Request, search: tuple[Ties, int, Random]
+) -> list[Exercise]:
+    """Up to CANDIDATES lines with one pattern of ties."""
+    ties, attempts, rng = search
+    problem, found = _tied_problem(cantus, request, ties), []
+    for tried in range(attempts):
+        if line := solve(problem, rng):
+            found.append(_assemble(cantus, _suspended(line, ties), request))
+        if len(found) == CANDIDATES or (tried == GIVE_UP and not found):
+            break
+    return found
+
+
+def _fourth_plans(measures: int, rng: Random) -> Iterator[Ties]:
+    """Searches to try in turn: voices cross before one more tie is broken."""
+    for count in range(MOST_BROKEN + 1):
+        choices = list(combinations(range(1, measures - 1), count))
+        rng.shuffle(choices)
+        for crossing in (False, True):
+            for broken in choices:
+                yield Ties(measures, frozenset(broken), crossing)
+
+
+def _fourth_candidates(cantus: Voice, request: Request, rng: Random) -> list:
+    """Lines with as few broken ties as the cantus firmus allows."""
+    for ties in _fourth_plans(len(cantus.notes), rng):
+        attempts = BROKEN_ATTEMPTS if ties.broken else TIED_ATTEMPTS
+        if found := _tied_solutions(cantus, request, (ties, attempts, rng)):
+            return found
+    return []
+
+
 def generate_counterpoint(cantus: Voice, request: Request, rng: Random) -> Exercise:
     """The best of several counterpoints to a cantus firmus."""
-    if found := _candidates(cantus, request, rng):
+    make = _fourth_candidates if request.species == 4 else _candidates
+    if found := make(cantus, request, rng):
         return max(found, key=score)
     raise NoSolution("no counterpoint found for this cantus firmus")
 

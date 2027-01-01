@@ -39,9 +39,9 @@ def _variable_length(value: int) -> bytes:
 
 
 def _whole_note_ticks(exercise: Exercise) -> int:
-    """A written whole note sounds as a quarter, or a half in third species."""
+    """A written whole note sounds as a quarter, or a half in species 3 and 4."""
     fastest = max(voice.species for voice in exercise.voices)
-    return TICKS_PER_QUARTER * (2 if fastest == 3 else 1)
+    return TICKS_PER_QUARTER * (2 if fastest >= 3 else 1)
 
 
 def _spans(voice: Voice, whole: int) -> list[tuple[int, int, int]]:

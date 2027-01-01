@@ -137,8 +137,8 @@ def outlined_tritone(line: Line) -> Iterator[int]:
 
 
 def wide_range(line: Line) -> Iterator[int]:
-    """M7: a tenth in first species and the cantus firmus, otherwise a twelfth."""
-    limit = 9 if line.voice.species == 1 else 11
+    """M7: a twelfth in second and third species, otherwise a tenth."""
+    limit = 9 if line.voice.species in (1, 4) else 11
     steps = [p.step for p in line.voice.pitches]
     for i in range(len(steps)):
         if max(steps[: i + 1]) - min(steps[: i + 1]) > limit:
