@@ -13,7 +13,7 @@ from counterpoint.generate import (
 )
 from counterpoint.generate_moving import Part, generate_moving
 from counterpoint.generate_three import Setting, generate_trio, new_cantus
-from counterpoint.midi import DEFAULT_TEMPO, to_midi
+from counterpoint.midi import DEFAULT_TEMPO, INSTRUMENTS, to_midi
 from counterpoint.model import Exercise, Mode, Violation
 from counterpoint.play import play
 from counterpoint.textfile import format_exercise, parse_exercise
@@ -30,15 +30,30 @@ def _tempo(text: str) -> int:
     return value
 
 
-def _add_tempo(command: argparse.ArgumentParser) -> None:
-    """The playback speed option."""
+def _instruments(text: str) -> tuple[str, ...]:
+    """A comma-separated list of known instruments."""
+    names = tuple(text.split(","))
+    if unknown := [name for name in names if name not in INSTRUMENTS]:
+        known = ", ".join(INSTRUMENTS)
+        raise argparse.ArgumentTypeError(f"unknown {unknown[0]!r}; use {known}")
+    return names
+
+
+def _add_sound(command: argparse.ArgumentParser) -> None:
+    """The playback speed and instrument options."""
     command.add_argument("--tempo", type=_tempo, default=DEFAULT_TEMPO)
+    command.add_argument(
+        "--instruments",
+        type=_instruments,
+        default=(),
+        help="one per voice, top first, such as piano,clarinet,cello",
+    )
 
 
 def _add_playback(command: argparse.ArgumentParser) -> None:
     """The options for hearing what was generated."""
     command.add_argument("--play", action="store_true")
-    _add_tempo(command)
+    _add_sound(command)
 
 
 def _add_texture(command: argparse.ArgumentParser) -> None:
@@ -71,7 +86,7 @@ def build_parser() -> argparse.ArgumentParser:
     commands.add_parser("check").add_argument("file", type=Path)
     player = commands.add_parser("play")
     player.add_argument("file", type=Path)
-    _add_tempo(player)
+    _add_sound(player)
     return parser
 
 
@@ -92,6 +107,8 @@ def _check_options(args: argparse.Namespace) -> None:
         raise ValueError("--moving needs --species 2 or 3")
     if args.moving and POSITIONS.index(args.moving) == _position(args):
         raise ValueError("the cantus firmus cannot be the moving voice")
+    if args.instruments and len(args.instruments) != args.voices:
+        raise ValueError(f"--instruments needs {args.voices} names, top first")
 
 
 def _position(args: argparse.Namespace) -> int:
@@ -165,9 +182,9 @@ def _deliver(exercise: Exercise, args: argparse.Namespace) -> None:
     if args.out:
         args.out.write_text(format_exercise(exercise))
     if args.midi:
-        args.midi.write_bytes(to_midi(exercise, args.tempo))
+        args.midi.write_bytes(to_midi(exercise, args.tempo, args.instruments))
     if args.play:
-        play(exercise, args.tempo)
+        play(exercise, args.tempo, args.instruments)
 
 
 def _check(args: argparse.Namespace) -> int:
@@ -179,7 +196,7 @@ def _check(args: argparse.Namespace) -> int:
 
 def _play(args: argparse.Namespace) -> int:
     """Run the play command."""
-    play(parse_exercise(args.file.read_text()), args.tempo)
+    play(parse_exercise(args.file.read_text()), args.tempo, args.instruments)
     return 0
 
 

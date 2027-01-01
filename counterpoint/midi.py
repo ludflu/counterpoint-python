@@ -7,7 +7,19 @@ from counterpoint.model import Exercise, Voice
 TICKS_PER_QUARTER = 480
 DEFAULT_TEMPO = 120
 VELOCITY = 80
-PIANO = 0
+# General MIDI program numbers of patches that TiMidity's freepats provides.
+INSTRUMENTS = {
+    "piano": 0,
+    "harpsichord": 6,
+    "organ": 19,
+    "violin": 40,
+    "cello": 42,
+    "horn": 60,
+    "oboe": 68,
+    "bassoon": 70,
+    "clarinet": 71,
+    "flute": 73,
+}
 
 
 @dataclass(frozen=True)
@@ -64,13 +76,29 @@ def _track(events: list[Event]) -> bytes:
     return b"MTrk" + len(body).to_bytes(4, "big") + body
 
 
-def to_midi(exercise: Exercise, tempo: int = DEFAULT_TEMPO) -> bytes:
-    """A single-track MIDI file with each voice on its own channel."""
+def _programs(voices: int, instruments: tuple[str, ...]) -> list[int]:
+    """One program number per voice: all piano unless instruments are named."""
+    names = instruments or ("piano",) * voices
+    if len(names) != voices:
+        raise ValueError(f"name {voices} instruments, one per voice, top first")
+    return [INSTRUMENTS[name] for name in names]
+
+
+def _tempo_event(tempo: int) -> Event:
+    """The message that sets the speed."""
     microseconds = (60_000_000 // tempo).to_bytes(3, "big")
-    events = [Event(0, b"\xff\x51\x03" + microseconds)]
+    return Event(0, b"\xff\x51\x03" + microseconds)
+
+
+def to_midi(
+    exercise: Exercise, tempo: int = DEFAULT_TEMPO, instruments: tuple[str, ...] = ()
+) -> bytes:
+    """A single-track MIDI file with each voice on its own channel."""
+    events = [_tempo_event(tempo)]
     whole = _whole_note_ticks(exercise)
+    programs = _programs(len(exercise.voices), instruments)
     for channel, voice in enumerate(exercise.voices):
-        events.append(Event(0, bytes([0xC0 | channel, PIANO])))
+        events.append(Event(0, bytes([0xC0 | channel, programs[channel]])))
         events += _voice_events(voice, channel, whole)
     header = b"MThd\x00\x00\x00\x06\x00\x00\x00\x01"
     return header + TICKS_PER_QUARTER.to_bytes(2, "big") + _track(events)

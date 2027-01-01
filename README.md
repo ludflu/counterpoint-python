@@ -35,3 +35,12 @@ cantus: D4:w F4:w E4:w D4:w G4:w F4:w A4:w G4:w F4:w E4:w D4:w
 Playback is on piano and needs `timidity`. Each written whole note sounds as a
 quarter note at 120 bpm, except in third species, where it sounds as a half note.
 `--tempo` changes the speed.
+
+To tell the voices apart, give each its own instrument, top voice first:
+
+```sh
+uv run python main.py generate --voices 3 --species 3 --seed 1 --play --instruments piano,clarinet,cello
+```
+
+The choices are piano, harpsichord, organ, violin, cello, horn, oboe, bassoon,
+clarinet and flute.
