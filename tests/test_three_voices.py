@@ -7,7 +7,7 @@ from random import Random
 import pytest
 
 from counterpoint.cli import main
-from counterpoint.generate import Request
+from counterpoint.generate_common import Request
 from counterpoint.generate_held import generate_held
 from counterpoint.generate_moving import Part, generate_moving, resolution_taken
 from counterpoint.generate_three import Setting, generate_exercise, new_cantus

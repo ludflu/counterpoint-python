@@ -1,10 +1,10 @@
 """Fifth species rules L4 to L8, L10 and L11."""
 
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Iterator, Sequence
 from fractions import Fraction
 
 from counterpoint.pitch import Pitch
-from counterpoint.rules.base import Rule, Scope
+from counterpoint.rules.base import line_rule, pair_rule, sonority_rule
 from counterpoint.rules.first_species import (
     SHARED_RULES,
     inner_unison,
@@ -120,22 +120,21 @@ def repeated_note(line: Line) -> Iterator[int]:
             yield i
 
 
-def _sonority(spec: tuple[str, str], check: Callable) -> Rule:
-    """A sonority rule from its id and message."""
-    return Rule(*spec, Scope.SONORITY, check)
-
-
-FLORID_LINE_RULES = (Rule("L11", "repeated note", Scope.LINE, repeated_note),)
+FLORID_LINE_RULES = (line_rule(("L11", "repeated note"), repeated_note),)
 FLORID_RULES = SHARED_RULES + (
-    _sonority(("L4", "dissonance on beat 1 not held over"), on_line(struck_downbeat)),
-    _sonority(("L5", "suspension does not resolve"), on_line(unresolved_suspension)),
-    _sonority(
+    sonority_rule(
+        ("L4", "dissonance on beat 1 not held over"), on_line(struck_downbeat)
+    ),
+    sonority_rule(
+        ("L5", "suspension does not resolve"), on_line(unresolved_suspension)
+    ),
+    sonority_rule(
         ("L6", "dissonant quarter neither passes nor is a cambiata"),
         on_line(stray_quarter),
     ),
-    _sonority(
+    sonority_rule(
         ("L7", "eighth not stepwise, or wrongly dissonant"), on_line(stray_eighth)
     ),
-    _sonority(("L8", "dissonant half note struck on beat 3"), on_line(struck_half)),
-    Rule("L10", "unison on a first beat away from the ends", Scope.PAIR, inner_unison),
+    sonority_rule(("L8", "dissonant half note struck on beat 3"), on_line(struck_half)),
+    pair_rule(("L10", "unison on a first beat away from the ends"), inner_unison),
 )

@@ -1,11 +1,12 @@
 """Three-voice first species rules V1 to V9."""
 
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
+from functools import cached_property
 
 from counterpoint.model import Mode
 from counterpoint.pitch import Pitch, interval
-from counterpoint.rules.base import Rule, Scope
+from counterpoint.rules.base import pair_rule, sonority_rule
 from counterpoint.rules.first_species import (
     PARALLELS_RULE,
     crossed,
@@ -21,13 +22,32 @@ Chord = Sequence[Pitch]
 
 
 @dataclass(frozen=True)
+class Moment:
+    """What sounds from one instant until some voice moves."""
+
+    chord: Chord
+    measure: int
+    tick: int  # eighth of the measure
+
+    @property
+    def downbeat(self) -> bool:
+        """Whether this moment opens a measure."""
+        return self.tick == 0
+
+
+@dataclass(frozen=True)
 class Chords:
     """The voices in written order, and the chord sounding at each moment."""
 
     lines: Sequence[Sequence[Pitch]]
     cantus_index: int
     mode: Mode
-    columns: Sequence[Chord]
+    moments: Sequence[Moment]
+
+    @cached_property
+    def columns(self) -> Sequence[Chord]:
+        """The chord of each moment."""
+        return tuple(moment.chord for moment in self.moments)
 
 
 def lowest(chord: Chord) -> Pitch:
@@ -141,28 +161,21 @@ def shared_unison(pair: VoicePair) -> Iterator[int]:
             yield i
 
 
-def _chord_rule(
-    spec: tuple[str, str], check: Callable, prefix_safe: bool = True
-) -> Rule:
-    """A rule about whole chords."""
-    return Rule(*spec, Scope.SONORITY, check, prefix_safe)
-
-
 CHORD_RULES = (
-    _chord_rule(("V1", "dissonance with the lowest voice"), dissonant),
-    _chord_rule(("V2", "2nd or 7th between upper voices"), clashing_upper),
-    _chord_rule(("V6", "lowest voice is not on the final"), bass_off_final, False),
-    _chord_rule(("V7", "bad first chord"), bad_opening),
-    _chord_rule(("V8", "bad last chord"), bad_ending, False),
-    _chord_rule(("V9", "no voice makes the cadence"), no_cadence, False),
+    sonority_rule(("V1", "dissonance with the lowest voice"), dissonant),
+    sonority_rule(("V2", "2nd or 7th between upper voices"), clashing_upper),
+    sonority_rule(("V6", "lowest voice is not on the final"), bass_off_final, False),
+    sonority_rule(("V7", "bad first chord"), bad_opening),
+    sonority_rule(("V8", "bad last chord"), bad_ending, False),
+    sonority_rule(("V9", "no voice makes the cadence"), no_cadence, False),
 )
 DUO_RULES = (
-    Rule("V3", "parallel 5ths or octaves", Scope.PAIR, parallel_perfects),
-    Rule("V4", "leap into a perfect consonance", Scope.PAIR, leap_into_perfect),
-    Rule("V5", "unison away from the ends", Scope.PAIR, shared_unison),
+    pair_rule(("V3", "parallel 5ths or octaves"), parallel_perfects),
+    pair_rule(("V4", "leap into a perfect consonance"), leap_into_perfect),
+    pair_rule(("V5", "unison away from the ends"), shared_unison),
 )
 # Preferences the generator avoids. Spacing applies to neighbouring voices only.
-DUO_STYLE = (Rule("C8", "voices cross", Scope.PAIR, crossed), PARALLELS_RULE)
+DUO_STYLE = (pair_rule(("C8", "voices cross"), crossed), PARALLELS_RULE)
 NEIGHBOUR_STYLE = (
-    Rule("C7", "neighbours more than a twelfth apart", Scope.PAIR, too_far_apart),
+    pair_rule(("C7", "neighbours more than a twelfth apart"), too_far_apart),
 )

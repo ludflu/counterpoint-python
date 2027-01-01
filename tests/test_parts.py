@@ -7,7 +7,8 @@ import pytest
 from helpers import exercise
 
 from counterpoint import play as player
-from counterpoint.generate import NoSolution, Request, generate_counterpoint
+from counterpoint.generate import generate_counterpoint
+from counterpoint.generate_common import NoSolution, Request
 from counterpoint.model import Mode, whole_notes
 from counterpoint.pitch import Pitch, parse_pitch
 from counterpoint.preferences import line_score, melody_score, score

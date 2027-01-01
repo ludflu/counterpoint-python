@@ -22,6 +22,10 @@ uv run python main.py play ex.txt
 make test lint
 ```
 
+A test compares a few fixed seeds with the output saved in `tests/golden/`. If a
+change is meant to alter what gets generated, run `make golden` and review the
+differences.
+
 ## Text format
 
 A mode line, a `species:` line (1 if left out), then one line per voice from top to

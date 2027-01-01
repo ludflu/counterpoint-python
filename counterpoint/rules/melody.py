@@ -1,12 +1,12 @@
 """Melodic rules and preferences, applied to single lines."""
 
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from itertools import pairwise
 
 from counterpoint.model import Mode, Voice
 from counterpoint.pitch import Interval, Pitch, interval
-from counterpoint.rules.base import Rule, Scope
+from counterpoint.rules.base import line_rule
 
 ALLOWED = {(0, 0), (1, 1), (1, 2), (2, 3), (2, 4), (3, 5), (4, 7), (7, 12)}
 MINOR_SIXTH = (5, 8)
@@ -156,21 +156,20 @@ def thrice_repeated(line: Line) -> Iterator[int]:
             yield i
 
 
-def _rule(spec: tuple[str, str], check: Callable, prefix_safe: bool = True) -> Rule:
-    """A line rule from its id and message."""
-    return Rule(*spec, Scope.LINE, check, prefix_safe)
-
-
 MELODY_RULES = (
-    _rule(("M1", "note outside the mode"), outside_mode, prefix_safe=False),
-    _rule(("M2", "forbidden melodic interval"), forbidden_interval),
-    _rule(("M3", "chromatic step"), chromatic_step),
-    _rule(("M7", "range too wide"), wide_range),
+    line_rule(("M1", "note outside the mode"), outside_mode, prefix_safe=False),
+    line_rule(("M2", "forbidden melodic interval"), forbidden_interval),
+    line_rule(("M3", "chromatic step"), chromatic_step),
+    line_rule(("M7", "range too wide"), wide_range),
 )
 # Preferences: never a violation, but the generator avoids them.
 MELODY_STYLE = (
-    _rule(("M4", "large leap not followed by a change of direction"), unrecovered_leap),
-    _rule(("M5", "too many leaps, or leaps outlining a dissonance"), bad_leap_chain),
-    _rule(("M6", "line outlines a tritone"), outlined_tritone, prefix_safe=False),
-    _rule(("P6", "note sounded three times in a row"), thrice_repeated),
+    line_rule(
+        ("M4", "large leap not followed by a change of direction"), unrecovered_leap
+    ),
+    line_rule(
+        ("M5", "too many leaps, or leaps outlining a dissonance"), bad_leap_chain
+    ),
+    line_rule(("M6", "line outlines a tritone"), outlined_tritone, prefix_safe=False),
+    line_rule(("P6", "note sounded three times in a row"), thrice_repeated),
 )

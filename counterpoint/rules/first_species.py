@@ -1,9 +1,9 @@
 """Rules comparing two voices in first species, most shared with second."""
 
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Iterator, Sequence
 
 from counterpoint.pitch import Pitch, interval
-from counterpoint.rules.base import Rule, Scope
+from counterpoint.rules.base import pair_rule, sonority_rule
 from counterpoint.rules.melody import moves
 from counterpoint.rules.voices import VoicePair
 
@@ -95,25 +95,22 @@ def parallel_run(pair: VoicePair, counted: Sequence[bool]) -> Iterator[int]:
             yield sizes[j][0]
 
 
-def _pair(spec: tuple[str, str], check: Callable, prefix_safe: bool = True) -> Rule:
-    """A pair rule from its id and message."""
-    return Rule(*spec, Scope.PAIR, check, prefix_safe)
-
-
 SHARED_RULES = (
-    _pair(("C3", "bad opening interval"), bad_opening),
-    _pair(("C4", "bad cadence"), bad_cadence, prefix_safe=False),
-    _pair(("C5", "perfect consonance reached in similar motion"), similar_into_perfect),
+    pair_rule(("C3", "bad opening interval"), bad_opening),
+    pair_rule(("C4", "bad cadence"), bad_cadence, prefix_safe=False),
+    pair_rule(
+        ("C5", "perfect consonance reached in similar motion"), similar_into_perfect
+    ),
 )
 # A rule in first species, only a preference in second.
-PARALLELS_RULE = _pair(("C9", "four parallel thirds or sixths"), long_parallels)
+PARALLELS_RULE = pair_rule(("C9", "four parallel thirds or sixths"), long_parallels)
 HARMONY_RULES = SHARED_RULES + (
     PARALLELS_RULE,
-    Rule("C2", "dissonance", Scope.SONORITY, dissonant),
-    _pair(("C6", "unison away from the ends"), inner_unison),
+    sonority_rule(("C2", "dissonance"), dissonant),
+    pair_rule(("C6", "unison away from the ends"), inner_unison),
 )
 # Preferences: never a violation, but the generator avoids them.
 HARMONY_STYLE = (
-    _pair(("C7", "voices more than a twelfth apart"), too_far_apart),
-    _pair(("C8", "voices cross"), crossed),
+    pair_rule(("C7", "voices more than a twelfth apart"), too_far_apart),
+    pair_rule(("C8", "voices cross"), crossed),
 )

@@ -6,7 +6,8 @@ from fractions import Fraction
 from functools import partial
 from random import Random
 
-from counterpoint.generate import PER_MEASURE, NoSolution, naturals
+from counterpoint.generate import PER_MEASURE
+from counterpoint.generate_common import NoSolution, naturals
 from counterpoint.generate_three import Setting, generate_trio
 from counterpoint.model import Exercise, Mode, Note, Voice
 from counterpoint.pitch import Pitch

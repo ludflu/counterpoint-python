@@ -6,12 +6,8 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from counterpoint.generate import (
-    NoSolution,
-    Request,
-    generate_counterpoint,
-    generate_exercise,
-)
+from counterpoint.generate import generate_counterpoint, generate_exercise
+from counterpoint.generate_common import NoSolution, Request
 from counterpoint.generate_held import generate_held
 from counterpoint.generate_moving import Part, generate_moving
 from counterpoint.generate_three import Setting, generate_trio, new_cantus

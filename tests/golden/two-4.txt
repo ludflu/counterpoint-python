@@ -1,0 +1,5 @@
+# seed 2
+mode: dorian
+species: 4
+counterpoint: R:h D5:h~ D5:h C5:h~ C5:h D5:h~ D5:h C5:h~ C5:h G4:h~ G4:h Bb4:h C5:h E5:h~ E5:h C#5:h D5:w
+cantus: D4:w E4:w F4:w E4:w C4:w Bb3:w A3:w E4:w D4:w

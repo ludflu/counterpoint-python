@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from random import Random
 
-from counterpoint.generate import (
+from counterpoint.generate_common import (
     Request,
     allowed,
     assemble,

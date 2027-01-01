@@ -3,7 +3,7 @@
 from collections.abc import Iterator, Sequence
 from itertools import combinations
 
-from counterpoint.model import Exercise, Violation, sung
+from counterpoint.model import Exercise, Violation, Voice, sung
 from counterpoint.rules import held_trio
 from counterpoint.rules.base import Rule
 from counterpoint.rules.melody import MELODY_RULES, MELODY_STYLE, Line
@@ -11,6 +11,7 @@ from counterpoint.rules.moving import (
     MOVING_CHORD_RULES,
     MOVING_DUO_RULES,
     MOVING_LINE_RULES,
+    MoverNote,
     Moving,
 )
 from counterpoint.rules.three_voices import (
@@ -19,15 +20,20 @@ from counterpoint.rules.three_voices import (
     DUO_STYLE,
     NEIGHBOUR_STYLE,
     Chords,
+    Moment,
 )
-from counterpoint.slots import Timeline, duo, places, timeline
+from counterpoint.slots import PER_MEASURE, Timeline, duo, places, timeline
 
 
-def _columns(exercise: Exercise, line: Timeline) -> tuple:
-    """The notes sounding at each moment."""
+def _moments(exercise: Exercise, line: Timeline) -> Sequence[Moment]:
+    """The chord sounding at each moment, and when it starts."""
     pitches = [voice.pitches for voice in exercise.voices]
     return tuple(
-        tuple(p[n] for p, n in zip(pitches, row) if n is not None) for row in line.notes
+        Moment(
+            tuple(p[n] for p, n in zip(pitches, row) if n is not None),
+            *divmod(time, PER_MEASURE),
+        )
+        for time, row in zip(line.times, line.notes)
     )
 
 
@@ -42,18 +48,24 @@ def mover_of(exercise: Exercise) -> int | None:
     return moving[0] if moving else None
 
 
+def _mover_notes(voice: Voice, line: Timeline, mover: int) -> Sequence[MoverNote]:
+    """The moving voice's notes, each with the moment it starts."""
+    starts = (i for i, row in enumerate(line.notes) if row[mover] is not None)
+    tied = (False, *(note.tied for note in voice.notes[:-1]))
+    rows = zip(starts, voice.pitches, places(voice), tied)
+    return tuple(MoverNote(at, pitch, *place, held) for at, pitch, place, held in rows)
+
+
 def chords_of(exercise: Exercise) -> Chords:
     """The exercise seen chord by chord."""
     line, mover = timeline(exercise), mover_of(exercise)
     lines = tuple(voice.pitches for voice in exercise.voices)
-    columns = _columns(exercise, line)
+    shared = (lines, exercise.cantus_index, exercise.mode, _moments(exercise, line))
     if mover is None:
-        return Chords(lines, exercise.cantus_index, exercise.mode, columns)
+        return Chords(*shared)
     voice = exercise.voices[mover]
-    positions = tuple(row[mover] for row in line.notes)
-    tied = tuple(note.tied for note in voice.notes)
-    extra = (mover, voice.species, positions, line.downbeats, tied, places(voice))
-    return Moving(lines, exercise.cantus_index, exercise.mode, columns, *extra)
+    notes = _mover_notes(voice, line, mover)
+    return Moving(*shared, mover, voice.species, notes)
 
 
 def _report(

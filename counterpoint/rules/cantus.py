@@ -3,7 +3,7 @@
 from collections.abc import Iterator
 
 from counterpoint.model import Voice
-from counterpoint.rules.base import Rule, Scope
+from counterpoint.rules.base import line_rule
 from counterpoint.rules.melody import Line
 
 
@@ -49,11 +49,15 @@ def repeated_climax(line: Line) -> Iterator[int]:
 
 
 CANTUS_RULES = (
-    Rule("CF1", "needs 8 to 14 whole notes", Scope.LINE, bad_length, False),
-    Rule("CF2", "does not begin and end on the final", Scope.LINE, off_final, False),
-    Rule(
-        "CF3", "final not approached from a step above", Scope.LINE, bad_approach, False
+    line_rule(("CF1", "needs 8 to 14 whole notes"), bad_length, prefix_safe=False),
+    line_rule(
+        ("CF2", "does not begin and end on the final"), off_final, prefix_safe=False
     ),
-    Rule("CF4", "repeated note", Scope.LINE, repeated),
-    Rule("CF5", "highest note occurs twice", Scope.LINE, repeated_climax, False),
+    line_rule(
+        ("CF3", "final not approached from a step above"),
+        bad_approach,
+        prefix_safe=False,
+    ),
+    line_rule(("CF4", "repeated note"), repeated),
+    line_rule(("CF5", "highest note occurs twice"), repeated_climax, prefix_safe=False),
 )
