@@ -1,5 +1,6 @@
 """Chord checks, generation and options for three voices."""
 
+from collections.abc import Sequence
 from pathlib import Path
 from random import Random
 
@@ -11,7 +12,7 @@ from counterpoint.generate_held import generate_held
 from counterpoint.generate_moving import Part, generate_moving, resolution_taken
 from counterpoint.generate_three import Setting, generate_exercise, new_cantus
 from counterpoint.model import Mode
-from counterpoint.pitch import parse_pitch
+from counterpoint.pitch import Pitch, parse_pitch
 from counterpoint.rules.three_voices import (
     bad_first_chord,
     bad_last_chord,
@@ -22,7 +23,7 @@ from counterpoint.textfile import format_exercise, parse_exercise
 from counterpoint.validate import style_faults, validate
 
 
-def chord(names: str):
+def chord(names: str) -> Sequence[Pitch]:
     """Pitches from a space-separated list."""
     return tuple(map(parse_pitch, names.split()))
 
@@ -120,8 +121,7 @@ def test_generated_moving_voice_is_valid(species: int, position: int) -> None:
     mover = 1 if position == 0 else 0
     setting = Setting(cantus, Mode.DORIAN, position)
     made = generate_moving(setting, Part(mover, species), rng)
-    assert validate(made) == ()
-    assert style_faults(made) == ()
+    assert (validate(made), style_faults(made)) == ((), ())
     assert made.voices[mover].species == species
     assert parse_exercise(format_exercise(made)) == made
 
@@ -160,11 +160,9 @@ def test_generated_held_voice_is_valid(species: int, position: int) -> None:
     rng = Random(1)
     request = Request(Mode.DORIAN, species=species)
     cantus = new_cantus(request, position, rng)
-    mover = 1 if position == 0 else 0
-    setting = Setting(cantus, Mode.DORIAN, position)
+    mover, setting = int(position == 0), Setting(cantus, Mode.DORIAN, position)
     made = generate_held(setting, Part(mover, species), rng)
-    assert validate(made) == ()
-    assert style_faults(made) == ()
+    assert (validate(made), style_faults(made)) == ((), ())
     assert made.voices[mover].species == species
     assert any(note.tied for note in made.voices[mover].notes)
     assert parse_exercise(format_exercise(made)) == made

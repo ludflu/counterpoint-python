@@ -1,6 +1,6 @@
 """Fifth species: choose a rhythm, then search for pitches that fit it."""
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from random import Random
@@ -134,7 +134,9 @@ def can_suspend(cantus: Voice, request: Request) -> bool:
     return False
 
 
-def _judge(cantus: Voice, request: Request, rhythm: Rhythm):
+def _judge(
+    cantus: Voice, request: Request, rhythm: Rhythm
+) -> Callable[[Line, bool], bool]:
     """The test of a line in one rhythm, as an opening or finished."""
     measures, required = len(cantus.notes), can_suspend(cantus, request)
 

@@ -1,6 +1,6 @@
 """Three voices with one moving: rules W2, W3, W4, W6 and W7."""
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 
 from counterpoint.pitch import Pitch
@@ -13,6 +13,7 @@ from counterpoint.rules.third_species import follows_cambiata
 from counterpoint.rules.three_voices import (
     Chords,
     bad_ending,
+    bad_first_chord,
     bad_opening,
     bass_off_final,
     leap_into_perfect,
@@ -81,11 +82,23 @@ def stray_dissonance(moving: Moving) -> Iterator[int]:
             yield i
 
 
+def _entry(moving: Moving) -> int:
+    """The first chord in which the moving voice sounds."""
+    return next(i for i, at in enumerate(moving.positions) if at is not None)
+
+
 def entry_off_final(moving: Moving) -> Iterator[int]:
     """V6: a voice that rests first and enters lowest enters on the final."""
-    i = next(i for i, at in enumerate(moving.positions) if at is not None)
+    i = _entry(moving)
     chord, first = moving.columns[i], moving.lines[moving.mover][0]
     if i and lowest(chord) == first and off_final(chord, moving.mode):
+        yield i
+
+
+def bad_entry(moving: Moving) -> Iterator[int]:
+    """V7: the chord a resting voice enters is a proper first chord too."""
+    i = _entry(moving)
+    if i and bad_first_chord(moving.columns[i]):
         yield i
 
 
@@ -97,7 +110,9 @@ def repeated_note(line: Line) -> Iterator[int]:
     yield from (i for i in repeated(line) if not notes[i - 1].tied)
 
 
-def _chord_rule(spec: tuple[str, str], check, prefix_safe: bool = True) -> Rule:
+def _chord_rule(
+    spec: tuple[str, str], check: Callable, prefix_safe: bool = True
+) -> Rule:
     """A rule about whole chords."""
     return Rule(*spec, Scope.SONORITY, check, prefix_safe)
 
@@ -108,6 +123,7 @@ MOVING_CHORD_RULES = (
     _chord_rule(("V6", "lowest voice is not on the final"), bass_off_final, False),
     _chord_rule(("V6", "lowest voice does not enter on the final"), entry_off_final),
     _chord_rule(("V7", "bad first chord"), bad_opening),
+    _chord_rule(("V7", "bad chord where the resting voice enters"), bad_entry),
     _chord_rule(("V8", "bad last chord"), bad_ending, False),
     _chord_rule(("V9", "no voice makes the cadence"), no_cadence, False),
 )

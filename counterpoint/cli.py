@@ -70,7 +70,7 @@ def _add_texture(command: argparse.ArgumentParser) -> None:
 def _add_generate_options(command: argparse.ArgumentParser) -> None:
     """The options of the generate command."""
     modes = [mode.name.lower() for mode in Mode]
-    command.add_argument("--mode", choices=modes, default="dorian")
+    command.add_argument("--mode", choices=modes, help="default dorian")
     _add_texture(command)
     command.add_argument("--length", type=int, choices=range(8, 15))
     command.add_argument("--seed", type=int)
@@ -106,14 +106,16 @@ def _check_options(args: argparse.Namespace) -> None:
     if args.voices == 2 and (args.cantus_at or args.moving):
         raise ValueError("--cantus-at and --moving need --voices 3")
     if args.moving and args.species == 1:
-        raise ValueError("--moving needs --species 2 or 3")
+        raise ValueError("--moving needs --species 2 to 5")
     if args.moving and POSITIONS.index(args.moving) == _position(args):
         raise ValueError("the cantus firmus cannot be the moving voice")
     _check_limits(args)
 
 
 def _check_limits(args: argparse.Namespace) -> None:
-    """Refuse what the number of voices cannot have."""
+    """Refuse what the number of voices or a cantus file rules out."""
+    if args.cantus and (args.mode or args.length):
+        raise ValueError("the --cantus file sets the mode and length")
     if args.instruments and len(args.instruments) != args.voices:
         raise ValueError(f"--instruments needs {args.voices} names, top first")
 
@@ -169,7 +171,7 @@ def _make(args: argparse.Namespace, rng: random.Random) -> Exercise:
     _check_options(args)
     if args.cantus:
         return _from_file(args, rng)
-    mode = Mode[args.mode.upper()]
+    mode = Mode[(args.mode or "dorian").upper()]
     request = Request(mode, args.below, args.length, args.species)
     if args.voices == 3:
         return _new_trio(request, args, rng)

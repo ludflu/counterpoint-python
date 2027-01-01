@@ -1,6 +1,6 @@
 """Three-voice first species rules V1 to V9."""
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 
 from counterpoint.model import Mode
@@ -141,7 +141,9 @@ def shared_unison(pair: VoicePair) -> Iterator[int]:
             yield i
 
 
-def _chord_rule(spec: tuple[str, str], check, prefix_safe: bool = True) -> Rule:
+def _chord_rule(
+    spec: tuple[str, str], check: Callable, prefix_safe: bool = True
+) -> Rule:
     """A rule about whole chords."""
     return Rule(*spec, Scope.SONORITY, check, prefix_safe)
 

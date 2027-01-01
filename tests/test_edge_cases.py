@@ -4,6 +4,9 @@ from pathlib import Path
 
 import pytest
 
+from counterpoint.cli import main
+from counterpoint.midi import to_midi
+from counterpoint.pitch import parse_pitch
 from counterpoint.textfile import parse_exercise
 from counterpoint.validate import validate, validate_cantus
 
@@ -80,3 +83,38 @@ D5:h E5:h C5:h A4:h D5:h~ D5:h C#5:h D5:w
 cantus: {CANTUS}
 counterpoint: D3:w D3:w C3:w G3:w E3:w D3:w F3:w C4:w D4:w A3:w D3:w"""
     assert rules(text) == {"W3"}
+
+
+def test_middle_voice_entering_after_a_rest_makes_a_proper_first_chord() -> None:
+    """V7 judges the chord a resting voice enters, not only the opening one."""
+    assert "V7" in rules(figure("143", "A3:h~ A3:h", "B3:h~ B3:h"))
+
+
+@pytest.mark.parametrize("text", ["D10", "C-1", "Bb-2", "F#12"])
+def test_any_octave_that_is_written_can_be_read(text: str) -> None:
+    """Text the program writes must be readable by it."""
+    assert str(parse_pitch(text)) == text
+
+
+def test_midi_refuses_a_note_it_cannot_sound() -> None:
+    """A clear message, not one about bytes."""
+    exercise = parse_exercise(f"mode: dorian\ncantus: {CANTUS.replace('4', '10')}")
+    with pytest.raises(ValueError, match="D10 is outside"):
+        to_midi(exercise)
+
+
+@pytest.mark.parametrize("option", [["--mode", "lydian"], ["--length", "14"]])
+def test_options_a_cantus_file_decides_are_refused(
+    option: list[str], capsys: pytest.CaptureFixture
+) -> None:
+    """They used to be ignored in silence."""
+    assert main(["generate", "--cantus", "unread.txt", *option]) == 2
+    assert "--cantus" in capsys.readouterr().err
+
+
+def test_moving_message_names_every_species_allowed(
+    capsys: pytest.CaptureFixture,
+) -> None:
+    """Species 4 and 5 may move too."""
+    assert main(["generate", "--voices", "3", "--moving", "top"]) == 2
+    assert "2 to 5" in capsys.readouterr().err

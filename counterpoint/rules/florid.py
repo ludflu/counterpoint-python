@@ -1,6 +1,6 @@
 """Fifth species rules L4 to L8, L10 and L11."""
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from fractions import Fraction
 
 from counterpoint.pitch import Pitch
@@ -120,7 +120,7 @@ def repeated_note(line: Line) -> Iterator[int]:
             yield i
 
 
-def _sonority(spec: tuple[str, str], check) -> Rule:
+def _sonority(spec: tuple[str, str], check: Callable) -> Rule:
     """A sonority rule from its id and message."""
     return Rule(*spec, Scope.SONORITY, check)
 

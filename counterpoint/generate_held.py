@@ -4,7 +4,7 @@ Set the three in whole notes, keep a setting that can carry the ending
 suspension, then give one voice its rhythm and search for its pitches.
 """
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, replace
 from functools import partial
 from itertools import combinations
@@ -117,7 +117,7 @@ def _suspends(frame: Frame, made: Exercise) -> bool:
     return True
 
 
-def _judge(frame: Frame, shape: Shape):
+def _judge(frame: Frame, shape: Shape) -> Callable[[Line, bool], bool]:
     """The test of a line in one shape, as an opening or finished."""
 
     def fits(line: Line, partial: bool) -> bool:

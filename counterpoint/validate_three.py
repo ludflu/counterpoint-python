@@ -56,7 +56,9 @@ def chords_of(exercise: Exercise) -> Chords:
     return Moving(lines, exercise.cantus_index, exercise.mode, columns, *extra)
 
 
-def _report(rules, subject: object, where: tuple) -> Iterator[Violation]:
+def _report(
+    rules: Sequence[Rule], subject: object, where: tuple
+) -> Iterator[Violation]:
     """Run rules; where is (voices, measure of each position)."""
     voices, measures = where
     for rule in rules:
@@ -81,7 +83,9 @@ def _keep(rules: Sequence[Rule], prefix_only: bool) -> Sequence[Rule]:
     return tuple(r for r in rules if r.prefix_safe or not prefix_only)
 
 
-def _pair_violations(exercise: Exercise, rules, voices: tuple) -> Iterator:
+def _pair_violations(
+    exercise: Exercise, rules: Sequence[Rule], voices: tuple
+) -> Iterator:
     """Apply rules about two voices."""
     pair = duo(exercise, *voices)
     yield from _report(rules, pair, (voices, pair.measures))

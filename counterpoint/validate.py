@@ -190,6 +190,7 @@ def _applicable(rules: RuleSet, prefix_only: bool) -> RuleSet:
     """Drop the rules that cannot judge an unfinished exercise."""
 
     def keep(group: Sequence[Rule]) -> Sequence[Rule]:
+        """The rules of a group that still apply."""
         return tuple(r for r in group if r.prefix_safe or not prefix_only)
 
     lines = {k: keep(v) for k, v in rules.lines.items()}

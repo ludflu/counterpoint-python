@@ -1,6 +1,6 @@
 """Melodic rules and preferences, applied to single lines."""
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from itertools import pairwise
 
@@ -156,7 +156,7 @@ def thrice_repeated(line: Line) -> Iterator[int]:
             yield i
 
 
-def _rule(spec: tuple[str, str], check, prefix_safe: bool = True) -> Rule:
+def _rule(spec: tuple[str, str], check: Callable, prefix_safe: bool = True) -> Rule:
     """A line rule from its id and message."""
     return Rule(*spec, Scope.LINE, check, prefix_safe)
 

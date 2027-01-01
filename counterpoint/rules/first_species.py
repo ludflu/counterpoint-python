@@ -1,6 +1,6 @@
 """Rules comparing two voices in first species, most shared with second."""
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 
 from counterpoint.pitch import Pitch, interval
 from counterpoint.rules.base import Rule, Scope
@@ -95,7 +95,7 @@ def parallel_run(pair: VoicePair, counted: Sequence[bool]) -> Iterator[int]:
             yield sizes[j][0]
 
 
-def _pair(spec: tuple[str, str], check, prefix_safe: bool = True) -> Rule:
+def _pair(spec: tuple[str, str], check: Callable, prefix_safe: bool = True) -> Rule:
     """A pair rule from its id and message."""
     return Rule(*spec, Scope.PAIR, check, prefix_safe)
 

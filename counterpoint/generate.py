@@ -1,6 +1,6 @@
 """Rule-driven generation of cantus firmi and counterpoints."""
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from itertools import combinations
@@ -211,7 +211,9 @@ def suspended(line: Line, ties: Ties) -> Voice:
     return Voice(tuple(notes), half, 4)
 
 
-def _tied_allowed(cantus: Voice, request: Request, ties: Ties):
+def _tied_allowed(
+    cantus: Voice, request: Request, ties: Ties
+) -> Callable[[Line, bool], bool]:
     """The judge of a fourth species line, as openings or finished."""
     excused = "C8" if ties.crossing else ""
 
@@ -256,7 +258,7 @@ def _fourth_plans(measures: int, rng: Random) -> Iterator[Ties]:
                 yield Ties(measures, frozenset(broken), crossing)
 
 
-def _fourth_candidates(cantus: Voice, request: Request, rng: Random) -> list:
+def _fourth_candidates(cantus: Voice, request: Request, rng: Random) -> list[Exercise]:
     """Lines with as few broken ties as the cantus firmus allows."""
     for ties in _fourth_plans(len(cantus.notes), rng):
         attempts = BROKEN_ATTEMPTS if ties.broken else TIED_ATTEMPTS
@@ -265,7 +267,7 @@ def _fourth_candidates(cantus: Voice, request: Request, rng: Random) -> list:
     return []
 
 
-def _maker(species: int):
+def _maker(species: int) -> Callable[..., list[Exercise]]:
     """The search that writes a species."""
     if species == 5:
         # Imported here because that module builds on this one.

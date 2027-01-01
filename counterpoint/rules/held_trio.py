@@ -14,6 +14,7 @@ from counterpoint.rules.first_species import dissonance
 from counterpoint.rules.melody import Line
 from counterpoint.rules.moving import (
     Moving,
+    bad_entry,
     entry_off_final,
 )
 from counterpoint.rules.three_voices import (
@@ -115,23 +116,28 @@ def repeated_note(line: Line) -> Iterator[int]:
     yield from checks.get(line.voice.species, lambda _: ())(line)
 
 
-def _chord_rule(spec: tuple[str, str], check, prefix_safe: bool = True) -> Rule:
+def _chord_rule(
+    spec: tuple[str, str], check: Callable, prefix_safe: bool = True
+) -> Rule:
     """A rule about whole chords."""
     return Rule(*spec, Scope.SONORITY, check, prefix_safe)
 
 
+# The rules fourth species and florid share.
+COMMON_RULES = (
+    _chord_rule(("X7", "unison struck on a first beat"), struck_unison),
+    _chord_rule(("V6", "lowest voice is not on the final"), bass_off_final, False),
+    _chord_rule(("V6", "lowest voice does not enter on the final"), entry_off_final),
+    _chord_rule(("V7", "bad first chord"), bad_opening),
+    _chord_rule(("V7", "bad chord where the resting voice enters"), bad_entry),
+    _chord_rule(("V8", "bad last chord"), bad_ending, False),
+    _chord_rule(("V9", "no voice makes the cadence"), no_cadence, False),
+)
+
+
 def _held_rules(*own: Rule) -> Sequence[Rule]:
-    """The rules both species share, with those of one."""
-    return own + (
-        _chord_rule(("X7", "unison struck on a first beat"), struck_unison),
-        _chord_rule(("V6", "lowest voice is not on the final"), bass_off_final, False),
-        _chord_rule(
-            ("V6", "lowest voice does not enter on the final"), entry_off_final
-        ),
-        _chord_rule(("V7", "bad first chord"), bad_opening),
-        _chord_rule(("V8", "bad last chord"), bad_ending, False),
-        _chord_rule(("V9", "no voice makes the cadence"), no_cadence, False),
-    )
+    """One species' rules, then the shared ones."""
+    return own + COMMON_RULES
 
 
 CHORD_RULES = {
