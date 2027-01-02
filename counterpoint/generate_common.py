@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 from counterpoint.model import Exercise, Mode, Voice
 from counterpoint.pitch import Pitch
-from counterpoint.validate import style_faults, validate
+from counterpoint.validate import breaks
 
 
 class NoSolution(Exception):
@@ -60,8 +60,5 @@ def domains_for(
 
 def allowed(exercise: Exercise, partial: bool, excused: str = "") -> bool:
     """Whether the counterpoint breaks no rule and no avoided preference."""
-    mine = exercise.counterpoint_indexes[0]
-    if any(mine in v.voices for v in validate(exercise, partial)):
-        return False
-    faults = style_faults(exercise, partial)
-    return not any(mine in v.voices and v.rule != excused for v in faults)
+    mine = {exercise.counterpoint_indexes[0]}
+    return not breaks(exercise, mine, partial, excused)

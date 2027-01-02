@@ -20,7 +20,7 @@ from counterpoint.pitch import Pitch
 from counterpoint.preferences import score
 from counterpoint.rules.held_trio import clashes, resolution_taken
 from counterpoint.search import Line, Problem, solve
-from counterpoint.validate import style_faults, validate
+from counterpoint.validate import breaks
 
 FRAMES = 12
 CANDIDATES = 2
@@ -126,8 +126,7 @@ def _judge(frame: Frame, shape: Shape) -> Callable[[Line, bool], bool]:
         made = _assemble(frame, shape.build(line))
         if shape.required and not _suspends(frame, made):
             return False
-        faults = validate(made, partial) or style_faults(made, partial)
-        return not any(frame.mover in v.voices for v in faults)
+        return not breaks(made, {frame.mover}, partial)
 
     return fits
 

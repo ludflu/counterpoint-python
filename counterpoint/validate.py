@@ -3,6 +3,7 @@
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
+from itertools import chain
 
 from counterpoint.model import Exercise, Mode, Violation, Voice, sung
 from counterpoint.rules.base import Rule
@@ -207,22 +208,34 @@ def _is_trio(exercise: Exercise) -> bool:
     return len(exercise.voices) == 3
 
 
-def _apply(exercise: Exercise, rules: RuleSet, prefix_only: bool) -> list:
+def _apply(exercise: Exercise, rules: RuleSet, prefix_only: bool) -> Iterator:
     """Every finding of one rule set; harmony needs the rhythm to be right."""
     chosen = _applicable(rules, prefix_only)
-    found = list(_line_violations(exercise, chosen))
+    yield from _line_violations(exercise, chosen)
     if next(_misaligned(exercise, prefix_only), None) is None:
-        found += _harmony_violations(exercise, chosen)
-    return found
+        yield from _harmony_violations(exercise, chosen)
 
 
-def _rule_findings(exercise: Exercise, prefix_only: bool) -> list:
+def _rule_findings(exercise: Exercise, prefix_only: bool) -> Iterator[Violation]:
     """Broken rules, by the rule set that suits the number of voices."""
     if not _is_trio(exercise):
         return _apply(exercise, RULES, prefix_only)
     if next(_misaligned(exercise, prefix_only), None):
-        return list(melodic_violations(exercise, RULES.cantus, prefix_only))
-    return list(rule_violations(exercise, RULES.cantus, prefix_only))
+        return melodic_violations(exercise, RULES.cantus, prefix_only)
+    return rule_violations(exercise, RULES.cantus, prefix_only)
+
+
+def _style_findings(exercise: Exercise, prefix_only: bool) -> Iterator[Violation]:
+    """Avoided preferences, by the number of voices."""
+    if _is_trio(exercise) and not unmetred(exercise.cantus):
+        return style_violations(exercise, prefix_only)
+    return _apply(exercise, STYLE, prefix_only)
+
+
+def _all_findings(exercise: Exercise, prefix_only: bool) -> Iterator[Violation]:
+    """Broken rules and rhythms, found one at a time."""
+    rules = _rule_findings(exercise, prefix_only)
+    return chain(rules, _misaligned(exercise, prefix_only))
 
 
 def validate(exercise: Exercise, prefix_only: bool = False) -> Sequence[Violation]:
@@ -230,16 +243,28 @@ def validate(exercise: Exercise, prefix_only: bool = False) -> Sequence[Violatio
 
     With prefix_only, apply just the rules that can judge an unfinished one.
     """
-    found = _rule_findings(exercise, prefix_only)
-    found += _misaligned(exercise, prefix_only)
+    found = _all_findings(exercise, prefix_only)
     return tuple(sorted(found, key=lambda v: (v.measure, v.rule)))
 
 
 def style_faults(exercise: Exercise, prefix_only: bool = False) -> Sequence[Violation]:
     """Preferences the generator avoids. These never make an exercise invalid."""
-    if _is_trio(exercise) and not unmetred(exercise.cantus):
-        return tuple(style_violations(exercise, prefix_only))
-    return tuple(_apply(exercise, STYLE, prefix_only))
+    return tuple(_style_findings(exercise, prefix_only))
+
+
+def breaks(
+    exercise: Exercise, voices: set[int], prefix_only: bool, excused: str = ""
+) -> bool:
+    """Whether any of these voices breaks a rule or an avoided preference.
+
+    Stops at the first finding, which is much quicker than collecting them all.
+    The excused preference does not count.
+    """
+    rules = _all_findings(exercise, prefix_only)
+    if any(voices.intersection(v.voices) for v in rules):
+        return True
+    style = _style_findings(exercise, prefix_only)
+    return any(v.rule != excused and voices.intersection(v.voices) for v in style)
 
 
 def validate_cantus(
