@@ -19,7 +19,7 @@ from counterpoint.model import Exercise, Mode, Note, Voice, whole_notes
 from counterpoint.pitch import Pitch
 from counterpoint.preferences import melody_score, score
 from counterpoint.search import Line, Problem, solve
-from counterpoint.validate import style_faults, validate_cantus
+from counterpoint.validate import breaks
 
 PER_MEASURE = {1: 1, 2: 2, 3: 4, 4: 2}
 CANDIDATES = 20
@@ -41,10 +41,8 @@ def _home(mode: Mode) -> int:
 
 def _good_cantus(line: Line, mode: Mode, partial: bool) -> bool:
     """Whether a cantus firmus breaks no rule and no melodic preference."""
-    voice = whole_notes(line)
-    if validate_cantus(voice, mode, partial):
-        return False
-    return not style_faults(Exercise(mode, (voice,), 0), partial)
+    made = Exercise(mode, (whole_notes(line),), 0)
+    return not breaks(made, {0}, partial)
 
 
 def _cantus_problem(mode: Mode, length: int) -> Problem:

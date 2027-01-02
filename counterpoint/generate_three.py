@@ -19,7 +19,7 @@ from counterpoint.rules.three_voices import (
     upper_clash,
 )
 from counterpoint.search import Problem, solve
-from counterpoint.validate import style_faults, validate
+from counterpoint.validate import breaks
 
 CANDIDATES = 8
 ATTEMPTS = 40
@@ -90,10 +90,7 @@ def _assemble(setting: Setting, chords: Sequence[Chord]) -> Exercise:
 
 def _allowed(exercise: Exercise, partial: bool) -> bool:
     """No broken rule or avoided preference that involves a new voice."""
-    mine = set(exercise.counterpoint_indexes)
-    if any(mine & set(v.voices) for v in validate(exercise, partial)):
-        return False
-    return not any(mine & set(v.voices) for v in style_faults(exercise, partial))
+    return not breaks(exercise, set(exercise.counterpoint_indexes), partial)
 
 
 def _distance(before: Chord, after: Chord) -> int:

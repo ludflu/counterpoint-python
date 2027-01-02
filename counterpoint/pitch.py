@@ -2,7 +2,7 @@
 
 import re
 from dataclasses import dataclass
-from functools import cache
+from functools import cache, cached_property
 
 LETTERS = "CDEFGAB"
 SEMITONES = (0, 2, 4, 5, 7, 9, 11)
@@ -17,7 +17,11 @@ class Pitch:
     step: int
     alter: int = 0
 
-    @property
+    def __hash__(self) -> int:
+        """Cheaper than the generated hash, and searches hash pitches often."""
+        return self.step * 4 + self.alter
+
+    @cached_property
     def midi(self) -> int:
         """MIDI note number."""
         octave, letter = divmod(self.step, 7)
@@ -60,7 +64,7 @@ class Interval:
         """1 for up, -1 for down, 0 for no change of letter."""
         return (self.steps > 0) - (self.steps < 0)
 
-    @property
+    @cached_property
     def simple(self) -> tuple[int, int]:
         """(steps, semitones) with whole octaves removed."""
         sign = -1 if self.steps < 0 else 1
@@ -72,12 +76,12 @@ class Interval:
         """Like simple, but the same whether the interval rises or falls."""
         return Interval(self.number, abs(self.semitones)).simple
 
-    @property
+    @cached_property
     def is_perfect(self) -> bool:
         """Whether this is a unison, fifth or octave, simple or compound."""
         return self.simple in {(0, 0), (4, 7)}
 
-    @property
+    @cached_property
     def is_consonant(self) -> bool:
         """Whether this is consonant above the lowest voice."""
         return self.is_perfect or self.simple in {(2, 3), (2, 4), (5, 8), (5, 9)}

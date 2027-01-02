@@ -16,7 +16,7 @@ from counterpoint.rules.first_species import dissonance
 from counterpoint.rules.held_trio import resolution_taken
 from counterpoint.rules.three_voices import upper_clash
 from counterpoint.search import Problem, solve
-from counterpoint.validate import style_faults, validate
+from counterpoint.validate import breaks
 
 CANDIDATES = 4
 ATTEMPTS = 8
@@ -137,11 +137,7 @@ def _allowed(motion: Motion, line: Sequence[Pitch]) -> bool:
     unfinished = len(line) < motion.size
     if not _suspension_due(motion, line):
         return False
-    exercise = _assemble(motion, line)
-    for judge in (validate, style_faults):
-        if any(motion.mover in v.voices for v in judge(exercise, unfinished)):
-            return False
-    return True
+    return not breaks(_assemble(motion, line), {motion.mover}, unfinished)
 
 
 def _candidates(motion: Motion, rng: Random) -> list[Exercise]:

@@ -1,9 +1,12 @@
 """Every rule must fire on a case that breaks it."""
 
+from pathlib import Path
+
 import pytest
 from helpers import ABOVE, CANTUS, exercise
 
-from counterpoint.validate import validate
+from counterpoint.textfile import parse_exercise
+from counterpoint.validate import breaks, style_faults, validate
 
 
 def rules(counterpoint: str = ABOVE, cantus: str = CANTUS) -> set[str]:
@@ -58,3 +61,16 @@ def test_cantus_rule_fires(rule: str, cantus: str) -> None:
 def test_wrong_note_count_is_reported_without_crashing() -> None:
     """C1."""
     assert "C1" in rules("A4 D5")
+
+
+@pytest.mark.parametrize("partial", (False, True))
+@pytest.mark.parametrize(
+    "path", sorted(Path(__file__).parent.glob("*/*.txt")), ids=lambda p: p.stem
+)
+def test_breaks_agrees_with_the_full_report(path: Path, partial: bool) -> None:
+    """Stopping at the first finding gives the same answer as finding them all."""
+    made = parse_exercise(path.read_text())
+    found = validate(made, partial) + style_faults(made, partial)
+    for voice in range(len(made.voices)):
+        expected = any(voice in v.voices for v in found)
+        assert breaks(made, {voice}, partial) == expected
